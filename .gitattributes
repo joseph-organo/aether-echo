@@ -1,2 +1,3 @@
 tests/fixtures/** -text
 src/fonts/packs/*.bin binary
+src/ui/packs/*.bin binary

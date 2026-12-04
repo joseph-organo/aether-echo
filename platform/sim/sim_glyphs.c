@@ -4,7 +4,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "gfx/asset_pack.h"
 #include "gfx/font_pack.h"
+
+#ifndef ECHO_ASSET_PACK_PATH
+#define ECHO_ASSET_PACK_PATH ""
+#endif
 
 enum {
     PATH_CAPACITY = 1024
@@ -17,6 +22,7 @@ typedef struct FaceFile {
 
 static const char FACE_PATHS[] = ECHO_GLYPH_FACE_PATHS;
 static FaceFile faces[FONT_PACK_FACES];
+static FaceFile assets;
 static uint32_t cache[SIM_GLYPHS_CACHE_BYTES / 4];
 static uint32_t loaded;
 
@@ -50,6 +56,16 @@ static bool read_face(void *context, uint32_t face, uint32_t offset, void *buffe
     return true;
 }
 
+static bool read_assets(void *context, uint32_t offset, void *buffer, uint32_t length)
+{
+    (void)context;
+    if (offset > assets.size || length > assets.size - offset) {
+        return false;
+    }
+    memcpy(buffer, assets.bytes + offset, length);
+    return true;
+}
+
 static void load_all(void)
 {
     const char *cursor = FACE_PATHS;
@@ -70,6 +86,10 @@ uint32_t sim_glyphs_attach(void)
     if (loaded == 0) {
         load_all();
     }
+    if (assets.bytes == NULL) {
+        load(ECHO_ASSET_PACK_PATH, &assets);
+    }
+    asset_pack_attach((AssetReader){read_assets, NULL});
     return font_pack_attach((FontPackReader){read_face, NULL}, cache, sizeof cache);
 }
 

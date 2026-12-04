@@ -1,0 +1,16 @@
+{
+  "assets": [
+    {"name": "logo", "file": "logo.png", "kind": "color", "height": 150, "crop": true},
+    {"name": "play", "file": "icons/play.png", "kind": "alpha", "height": 80},
+    {"name": "pause", "file": "icons/pause.png", "kind": "alpha", "height": 80},
+    {"name": "forward", "file": "icons/forward.png", "kind": "alpha", "height": 80},
+    {"name": "backward", "file": "icons/backward.png", "kind": "alpha", "height": 80},
+    {"name": "play_small", "file": "icons/play.png", "kind": "alpha", "height": 12},
+    {"name": "pause_small", "file": "icons/pause_small.png", "kind": "alpha", "height": 12},
+    {"name": "bolt_small", "file": "icons/bolt.png", "kind": "alpha", "height": 10, "crop": true},
+    {"name": "bolt_large", "file": "icons/bolt.png", "kind": "alpha", "height": 26, "crop": true},
+    {"name": "shuffle", "file": "icons/shuffle.png", "kind": "alpha", "height": 19},
+    {"name": "repeat", "file": "icons/repeat.png", "kind": "alpha", "height": 19},
+    {"name": "repeat_one", "file": "icons/repeat_one.png", "kind": "alpha", "height": 22}
+  ]
+}

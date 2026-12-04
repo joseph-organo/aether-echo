@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "asset_pack_fixture.h"
 #include "check.h"
 #include "ui/header.h"
 #include "ui/status_bar.h"
@@ -23,6 +24,7 @@ static Theme status_theme(void)
 
 static Canvas draw_status(const Theme *theme, StatusBarState state)
 {
+    CHECK(asset_fixture_attach_committed());
     Canvas canvas = ui_test_canvas();
     header_draw(&canvas, theme, "");
     status_bar_draw(&canvas, theme, state);
@@ -76,7 +78,7 @@ static void a_paused_player_shows_two_bars(void)
     Canvas canvas = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_PAUSED});
     Rect icon = status_bar_playback_area(&theme);
     Rect first = {icon.x, icon.y, 1, icon.height};
-    Rect gap = {icon.x + 2, icon.y, 3, icon.height};
+    Rect gap = {icon.x + 2, icon.y, 2, icon.height};
     Rect last = {icon.x + icon.width - 1, icon.y, 1, icon.height};
     CHECK(ui_test_area_has_only(&canvas, first, theme.colors.header_text));
     CHECK(!ui_test_area_has_color(&canvas, gap, theme.colors.header_text));

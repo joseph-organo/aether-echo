@@ -8,6 +8,7 @@
 #include "core/string_builder.h"
 #include "gfx/image.h"
 #include "settings/settings.h"
+#include "ui/asset_ids.h"
 #include "ui/header.h"
 #include "ui/icons.h"
 #include "ui/label.h"
@@ -34,8 +35,7 @@ enum {
     INFO_GAP = 10,
     INFO_SIDE_GAP = 12,
     TIME_CAPACITY = 16,
-    BADGE_SIZE = 40,
-    BADGE_ICON_SIZE = 18,
+    COVER_FEEDBACK_SHADE = 2,
     STATUS_CAPACITY = 64,
     BITRATE_CAPACITY = 24,
     RATE_CAPACITY = 16,
@@ -487,16 +487,45 @@ static Rect column_area(const NowPlayingScreen *now_playing, int top, int height
     return (Rect){left, top, theme->metrics.screen_width - left - theme->metrics.padding, height};
 }
 
+static bool cover_feedback_asset(const NowPlayingScreen *now_playing, uint32_t *asset)
+{
+    switch (now_playing->feedback) {
+    case NOW_PLAYING_FEEDBACK_NEXT:
+        *asset = ASSET_FORWARD;
+        break;
+    case NOW_PLAYING_FEEDBACK_PREVIOUS:
+        *asset = ASSET_BACKWARD;
+        break;
+    case NOW_PLAYING_FEEDBACK_PAUSE:
+        *asset = ASSET_PAUSE;
+        break;
+    case NOW_PLAYING_FEEDBACK_PLAY:
+        *asset = ASSET_PLAY;
+        break;
+    default:
+        return false;
+    }
+    return showing(now_playing, now_playing->feedback);
+}
+
 static void draw_cover(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     Image cover;
+    uint32_t asset;
     if (!current_cover(now_playing, &cover)) {
         return;
     }
     Layout layout = layout_of(now_playing);
+    int size = cover_size(now_playing);
+    if (cover_feedback_asset(now_playing, &asset)) {
+        Rect area = {layout.cover_left, layout.cover_top, size, size};
+        image_draw_blurred(canvas, cover, area, now_playing->config.theme->colors.background,
+                           COVER_FEEDBACK_SHADE);
+        icon_draw(canvas, asset, area, now_playing->config.theme->colors.text);
+        return;
+    }
     image_draw_quad(canvas, cover,
-                    (Quad){layout.cover_left, cover_size(now_playing), layout.cover_top,
-                           cover_size(now_playing), layout.cover_top, cover_size(now_playing)});
+                    (Quad){layout.cover_left, size, layout.cover_top, size, layout.cover_top, size});
 }
 
 static Rect line_area(const Theme *theme, int top, int height)
@@ -740,45 +769,6 @@ static void draw_details(const NowPlayingScreen *now_playing, Canvas *canvas)
     }
 }
 
-static void draw_badge_icon(Canvas *canvas, NowPlayingFeedback feedback, Rect area, Color color)
-{
-    switch (feedback) {
-    case NOW_PLAYING_FEEDBACK_NEXT:
-        icon_draw_next(canvas, area, color);
-        return;
-    case NOW_PLAYING_FEEDBACK_PREVIOUS:
-        icon_draw_previous(canvas, area, color);
-        return;
-    case NOW_PLAYING_FEEDBACK_PAUSE:
-        icon_draw_pause(canvas, area, color);
-        return;
-    case NOW_PLAYING_FEEDBACK_PLAY:
-        icon_draw_play(canvas, area, color);
-        return;
-    default:
-        return;
-    }
-}
-
-static void draw_badge(const NowPlayingScreen *now_playing, Canvas *canvas)
-{
-    Image cover;
-    NowPlayingFeedback feedback = now_playing->feedback;
-    if (feedback == NOW_PLAYING_FEEDBACK_VOLUME || !showing(now_playing, feedback) ||
-        !current_cover(now_playing, &cover)) {
-        return;
-    }
-    const Theme *theme = now_playing->config.theme;
-    Layout layout = layout_of(now_playing);
-    int center_x = layout.cover_left + cover_size(now_playing) / 2;
-    int center_y = layout.cover_top + cover_size(now_playing) / 2;
-    Rect badge = {center_x - BADGE_SIZE / 2, center_y - BADGE_SIZE / 2, BADGE_SIZE, BADGE_SIZE};
-    Rect icon = {center_x - BADGE_ICON_SIZE / 2, center_y - BADGE_ICON_SIZE / 2, BADGE_ICON_SIZE,
-                 BADGE_ICON_SIZE};
-    canvas_fill_rect(canvas, badge, theme->colors.background);
-    draw_badge_icon(canvas, feedback, icon, theme->colors.text);
-}
-
 static void draw_nothing_playing(const Theme *theme, Canvas *canvas)
 {
     TextStyle style = {.font = theme->fonts.body, .color = theme->colors.text_secondary};
@@ -799,7 +789,6 @@ static void draw(void *context, Canvas *canvas)
         return;
     }
     draw_cover(now_playing, canvas);
-    draw_badge(now_playing, canvas);
     if (lyrics_mode(now_playing)) {
         draw_lyrics(now_playing, canvas);
         draw_lyrics_info(now_playing, canvas);

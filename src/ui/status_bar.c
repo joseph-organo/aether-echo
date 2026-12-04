@@ -2,6 +2,7 @@
 
 #include "core/string_builder.h"
 #include "gfx/text.h"
+#include "ui/asset_ids.h"
 #include "ui/icons.h"
 #include "ui/label.h"
 
@@ -145,9 +146,9 @@ void status_bar_draw(Canvas *canvas, const Theme *theme, StatusBarState state)
     Rect icon = status_bar_playback_area(theme);
     Color color = theme->colors.header_text;
     if (state.playback == STATUS_PLAYBACK_PLAYING) {
-        icon_draw_play(canvas, icon, color);
+        icon_draw(canvas, ASSET_PLAY_SMALL, icon, color);
     } else if (state.playback == STATUS_PLAYBACK_PAUSED) {
-        icon_draw_pause(canvas, icon, color);
+        icon_draw(canvas, ASSET_PAUSE_SMALL, icon, color);
     }
     if (state.bluetooth != STATUS_BLUETOOTH_OFF) {
         Color tint =
@@ -165,7 +166,7 @@ void status_bar_draw(Canvas *canvas, const Theme *theme, StatusBarState state)
     if (state.battery_known) {
         draw_battery(canvas, theme, state);
         if (state.charging) {
-            icon_draw_bolt(canvas, status_bar_bolt_area(theme), theme->colors.success);
+            icon_draw(canvas, ASSET_BOLT_SMALL, status_bar_bolt_area(theme), theme->colors.success);
         }
         draw_percent(canvas, theme, state.battery_percent, state.charging);
     }

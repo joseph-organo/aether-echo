@@ -38,6 +38,11 @@ echo_add_unit_test(NAME test_font SOURCES gfx/test_font.c gfx/tiny_font.c LIBRAR
 echo_add_unit_test(NAME test_text SOURCES gfx/test_text.c gfx/tiny_font.c LIBRARIES echo_gfx)
 echo_add_unit_test(NAME test_font_pack SOURCES gfx/test_font_pack.c gfx/tiny_font.c LIBRARIES echo_gfx)
 echo_add_unit_test(NAME test_fonts SOURCES fonts/test_fonts.c LIBRARIES echo_fonts)
+echo_add_unit_test(NAME test_asset_pack
+    SOURCES gfx/test_asset_pack.c gfx/asset_pack_fixture.c
+    LIBRARIES echo_gfx
+    PRIVATE_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/gfx
+)
 
 add_library(echo_library_fixtures STATIC
     library/memory_source.c
@@ -114,12 +119,13 @@ echo_add_unit_test(NAME test_label
     PRIVATE_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/gfx
 )
 
-add_library(echo_ui_fixtures STATIC gfx/tiny_font.c ui/ui_test_theme.c ui/ui_test_canvas.c)
+add_library(echo_ui_fixtures STATIC gfx/tiny_font.c gfx/asset_pack_fixture.c ui/ui_test_theme.c ui/ui_test_canvas.c)
 target_include_directories(echo_ui_fixtures PUBLIC gfx ui)
+target_compile_definitions(echo_ui_fixtures PRIVATE ECHO_ASSET_PACK_PATH="${ECHO_ASSET_PACK_FILE}")
 target_link_libraries(echo_ui_fixtures PUBLIC echo_ui PRIVATE echo_options)
 
 foreach(ui_test theme_layout list_view list_navigation fast_scroll header menu_screen message_screen
-        choice_screen toast status_bar)
+        choice_screen toast status_bar bars logo)
     echo_add_unit_test(NAME test_${ui_test}
         SOURCES ui/test_${ui_test}.c
         LIBRARIES echo_ui_fixtures

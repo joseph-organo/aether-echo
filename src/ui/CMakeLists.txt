@@ -1,4 +1,5 @@
 add_library(echo_ui STATIC
+    bars.c
     choice_screen.c
     cover_flow.c
     fade.c
@@ -6,6 +7,7 @@ add_library(echo_ui STATIC
     header.c
     icons.c
     label.c
+    logo.c
     list_navigation.c
     list_view.c
     marquee.c
@@ -18,6 +20,7 @@ add_library(echo_ui STATIC
     theme.c
     toast.c
 )
+set(ECHO_ASSET_PACK_FILE ${CMAKE_CURRENT_SOURCE_DIR}/packs/ui.bin CACHE INTERNAL "UI asset pack, the last glyph table entry")
 target_include_directories(echo_ui PUBLIC include)
 target_link_libraries(echo_ui
     PUBLIC echo_core echo_gfx

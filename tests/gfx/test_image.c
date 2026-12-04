@@ -309,6 +309,69 @@ static void a_reflection_stays_inside_the_clip(void)
     CHECK_EQUAL(0x3000, canvas_pixel_at(&canvas, 3, 4));
 }
 
+static void blurring_a_flat_image_only_dims_it(void)
+{
+    static Color flat_pixels[6 * 6];
+    for (int index = 0; index < 36; index++) {
+        flat_pixels[index] = COLOR_RGB(248, 252, 248);
+    }
+    Image flat_image = {.pixels = flat_pixels, .width = 6, .height = 6};
+    Canvas canvas = make_canvas((Rect){0, 0, 6, 6});
+    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, 0, 16);
+    CHECK_EQUAL(COLOR_RGB(248, 252, 248), canvas_pixel_at(&canvas, 3, 3));
+    CHECK_EQUAL(COLOR_RGB(248, 252, 248), canvas_pixel_at(&canvas, 0, 0));
+    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, 0, 8);
+    CHECK_EQUAL((16 << 11) | (32 << 5) | 16, canvas_pixel_at(&canvas, 2, 2));
+    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, 0, 0);
+    CHECK_EQUAL(0, canvas_pixel_at(&canvas, 2, 2));
+    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, COLOR_RGB(16, 16, 16), 0);
+    CHECK_EQUAL(COLOR_RGB(16, 16, 16), canvas_pixel_at(&canvas, 2, 2));
+    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, COLOR_RGB(0, 0, 0), 16);
+    CHECK_EQUAL(COLOR_RGB(248, 252, 248), canvas_pixel_at(&canvas, 2, 2));
+}
+
+static void a_bright_dot_spreads_to_its_neighbours_and_loses_its_peak(void)
+{
+    static Color dot_pixels[9 * 9];
+    for (int index = 0; index < 81; index++) {
+        dot_pixels[index] = 0;
+    }
+    dot_pixels[4 * 9 + 4] = COLOR_RGB(248, 252, 248);
+    Image dot = {.pixels = dot_pixels, .width = 9, .height = 9};
+    Canvas canvas = make_canvas((Rect){0, 0, 9, 9});
+    image_draw_blurred(&canvas, dot, (Rect){0, 0, 9, 9}, 0, 16);
+    CHECK(canvas_pixel_at(&canvas, 4, 4) != 0);
+    CHECK(canvas_pixel_at(&canvas, 4, 4) != COLOR_RGB(248, 252, 248));
+    CHECK(canvas_pixel_at(&canvas, 5, 4) != 0);
+    CHECK(canvas_pixel_at(&canvas, 4, 6) != 0);
+    CHECK_EQUAL(0, canvas_pixel_at(&canvas, 4, 7));
+    CHECK_EQUAL(0, canvas_pixel_at(&canvas, 0, 0));
+    CHECK_EQUAL(canvas_pixel_at(&canvas, 3, 4), canvas_pixel_at(&canvas, 5, 4));
+}
+
+static void a_blurred_image_is_scaled_to_its_area(void)
+{
+    Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
+    image_draw_blurred(&canvas, TWO_BY_TWO, (Rect){2, 1, 8, 8}, 0, 16);
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 1, 1));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 10, 1));
+    CHECK(canvas_pixel_at(&canvas, 2, 1) != BACKGROUND);
+    CHECK(canvas_pixel_at(&canvas, 9, 8) != BACKGROUND);
+}
+
+static void blurring_stays_inside_the_clip(void)
+{
+    Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
+    Canvas clipped = canvas_clipped(&canvas, (Rect){4, 3, 4, 2});
+    image_draw_blurred(&clipped, TWO_BY_TWO, (Rect){0, 0, WIDTH, HEIGHT}, 0, 16);
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 3, 3));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 8, 3));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 5, 2));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 5, 5));
+    CHECK(canvas_pixel_at(&canvas, 5, 3) != BACKGROUND);
+    CHECK(canvas_pixel_at(&canvas, 7, 4) != BACKGROUND);
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
@@ -322,6 +385,10 @@ int main(void)
         TEST_CASE(full_light_draws_the_image_unchanged),
         TEST_CASE(light_runs_from_the_left_edge_to_the_right),
         TEST_CASE(a_reflection_mirrors_the_image_below_and_fades),
+        TEST_CASE(blurring_a_flat_image_only_dims_it),
+        TEST_CASE(a_bright_dot_spreads_to_its_neighbours_and_loses_its_peak),
+        TEST_CASE(a_blurred_image_is_scaled_to_its_area),
+        TEST_CASE(blurring_stays_inside_the_clip),
         TEST_CASE(a_reflection_stays_inside_the_clip),
         TEST_CASE(a_lit_quad_samples_the_image_like_a_plain_one),
         TEST_CASE(every_scaled_height_samples_the_exact_rows),

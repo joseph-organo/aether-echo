@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "ui/bars.h"
 #include "ui/header.h"
 #include "ui/label.h"
 #include "ui/navigation.h"
@@ -15,15 +16,10 @@ enum {
     ART_GAP = 14,
     STORAGE_WIDTH = 88,
     STORAGE_BORDER = 4,
-    BAR_COUNT = 5,
-    BAR_WIDTH = 10,
-    BAR_STEP = 18,
     LEVEL_WIDTH = 200,
     LEVEL_HEIGHT = 4,
     LEVEL_BOTTOM = 18
 };
-
-static const uint8_t BAR_HEIGHTS[BAR_COUNT] = {22, 42, 58, 36, 48};
 
 static void draw_art(Canvas *canvas, const Theme *theme, Rect content, MessageArt art)
 {
@@ -41,13 +37,7 @@ static void draw_art(Canvas *canvas, const Theme *theme, Rect content, MessageAr
         canvas_fill_rect(canvas, (Rect){body.x + 34, body.y + body.height - 17, 42, 4}, accent);
         return;
     }
-    int left = center - (BAR_COUNT * BAR_STEP - (BAR_STEP - BAR_WIDTH)) / 2;
-    for (int bar = 0; bar < BAR_COUNT; bar++) {
-        canvas_fill_rect(canvas,
-                         (Rect){left + bar * BAR_STEP, top + ART_HEIGHT - BAR_HEIGHTS[bar],
-                                BAR_WIDTH, BAR_HEIGHTS[bar]},
-                         accent);
-    }
+    bars_draw(canvas, accent, center, top + ART_HEIGHT, BARS_FULL);
 }
 
 static void draw_level(Canvas *canvas, const Theme *theme, Rect content, int percent)

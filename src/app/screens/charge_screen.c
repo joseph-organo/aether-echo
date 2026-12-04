@@ -2,6 +2,7 @@
 
 #include "core/i18n.h"
 #include "core/string_builder.h"
+#include "ui/asset_ids.h"
 #include "ui/icons.h"
 #include "ui/label.h"
 
@@ -51,7 +52,7 @@ static void draw_battery(Canvas *canvas, const Theme *theme, Rect body, HalBatte
     if (battery.charging) {
         Rect bolt = {body.x + (body.width - BOLT_WIDTH) / 2,
                      body.y + (body.height - BOLT_HEIGHT) / 2, BOLT_WIDTH, BOLT_HEIGHT};
-        icon_draw_bolt(canvas, bolt, theme->colors.background);
+        icon_draw(canvas, ASSET_BOLT_LARGE, bolt, theme->colors.background);
     }
 }
 

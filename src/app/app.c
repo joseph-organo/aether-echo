@@ -37,6 +37,7 @@
 #include "ui/fade.h"
 #include "ui/header.h"
 #include "ui/label.h"
+#include "ui/logo.h"
 #include "ui/message_screen.h"
 #include "ui/screen_stack.h"
 #include "ui/slide.h"
@@ -132,11 +133,10 @@ typedef struct AppState {
 
 static AppState app;
 
-static const FadeTiming SPLASH_TIMING = {.fade_ms = 300, .hold_ms = 200, .rising = true};
+static const FadeTiming SPLASH_TIMING = {.fade_ms = 1150, .hold_ms = 0, .rising = true};
 static const uint32_t SCREEN_ON_CLOCK_MHZ = 200;
 static const uint32_t IDLE_CLOCK_MHZ = 96;
-static const FadeTiming GOODBYE_TIMING = {.fade_ms = 600, .hold_ms = 400, .rising = false};
-static const char SPLASH_TEXT[] = "AETHER";
+static const FadeTiming GOODBYE_TIMING = {.fade_ms = 860, .hold_ms = 0, .rising = false};
 static const char GOODBYE_TEXT[] = "Goodbye";
 static Color strip_pixels[HAL_DISPLAY_WIDTH * STRIP_HEIGHT];
 static uint32_t row_hashes[HAL_DISPLAY_LONG_SIDE];
@@ -500,25 +500,22 @@ static void update_screen(uint32_t now_ms)
     }
 }
 
-static void draw_fade(Canvas *canvas, const Fade *fade, const char *text)
+static void draw_fade(Canvas *canvas, const Fade *fade)
 {
-    const Theme *theme = current_theme();
-    Rect screen = whole_screen();
-    Color color =
-        color_blend(theme->colors.background, theme->colors.text, fade_alpha(fade, app.now_ms));
-    TextStyle style = {.font = theme->fonts.title, .color = color};
-    label_draw(canvas, style,
-               (Label){.area = label_centered_area(style.font, screen, text), .text = text});
+    uint32_t elapsed = app.now_ms - fade->start_ms;
+    uint8_t level = fade->timing.rising ? logo_boot_level(elapsed, fade->timing.fade_ms)
+                                        : fade_alpha(fade, app.now_ms);
+    logo_draw(canvas, current_theme(), level);
 }
 
 static bool draw_running_fade(Canvas *canvas)
 {
     if (app.saying_goodbye) {
-        draw_fade(canvas, &app.goodbye, app.goodbye_text);
+        draw_fade(canvas, &app.goodbye);
         return true;
     }
     if (!fade_finished(&app.splash, app.now_ms)) {
-        draw_fade(canvas, &app.splash, SPLASH_TEXT);
+        draw_fade(canvas, &app.splash);
         return true;
     }
     return false;

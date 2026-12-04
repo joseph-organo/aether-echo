@@ -4,6 +4,7 @@
 
 #include "board.h"
 #include "emmc.h"
+#include "gfx/asset_pack.h"
 #include "gfx/font_pack.h"
 #include "hal/system.h"
 
@@ -24,8 +25,8 @@ static uint32_t sector[SECTOR_WORDS] __attribute__((section(".glyph_ram")));
 static uint32_t cache[CACHE_WORDS] __attribute__((section(".glyph_ram")));
 static uint32_t sector_lba;
 static uint32_t slot_1;
-static uint32_t face_count;
 static uint32_t entry_count;
+static uint32_t asset_entry;
 
 static bool read_sector(uint32_t lba)
 {
@@ -43,7 +44,7 @@ static bool read_sector(uint32_t lba)
 static bool read_face(void *context, uint32_t face, uint32_t offset, void *buffer, uint32_t length)
 {
     (void)context;
-    if (hal_system_restart_pending() || face >= face_count) {
+    if (hal_system_restart_pending() || face >= entry_count) {
         return false;
     }
     uint32_t start = table[2 + 2 * face];
@@ -70,6 +71,11 @@ static bool read_face(void *context, uint32_t face, uint32_t offset, void *buffe
     return true;
 }
 
+static bool read_assets(void *context, uint32_t offset, void *buffer, uint32_t length)
+{
+    return read_face(context, asset_entry, offset, buffer, length);
+}
+
 bool board_glyphs_entry(uint32_t entry, uint32_t *offset, uint32_t *size)
 {
     if (entry >= entry_count) {
@@ -84,7 +90,7 @@ void board_glyphs_start(void)
 {
     EmmcInfo info;
     font_pack_detach();
-    face_count = 0;
+    asset_pack_detach();
     entry_count = 0;
     sector_lba = NO_SECTOR;
     if (!emmc_start(&info) ||
@@ -94,6 +100,7 @@ void board_glyphs_start(void)
     }
     slot_1 = info.layout.slot_1;
     entry_count = table[1] < MAX_ENTRIES ? table[1] : MAX_ENTRIES;
-    face_count = table[1] < FONT_PACK_FACES ? table[1] : FONT_PACK_FACES;
     font_pack_attach((FontPackReader){read_face, NULL}, cache, sizeof cache);
+    asset_entry = entry_count - 1;
+    asset_pack_attach((AssetReader){read_assets, NULL});
 }

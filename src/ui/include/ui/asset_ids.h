@@ -1,0 +1,16 @@
+#pragma once
+
+enum {
+    ASSET_LOGO = 0,
+    ASSET_PLAY = 1,
+    ASSET_PAUSE = 2,
+    ASSET_FORWARD = 3,
+    ASSET_BACKWARD = 4,
+    ASSET_PLAY_SMALL = 5,
+    ASSET_PAUSE_SMALL = 6,
+    ASSET_BOLT_SMALL = 7,
+    ASSET_BOLT_LARGE = 8,
+    ASSET_SHUFFLE = 9,
+    ASSET_REPEAT = 10,
+    ASSET_REPEAT_ONE = 11
+};
