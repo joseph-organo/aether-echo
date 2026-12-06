@@ -35,7 +35,7 @@ enum {
     INFO_GAP = 10,
     INFO_SIDE_GAP = 12,
     TIME_CAPACITY = 16,
-    COVER_FEEDBACK_SHADE = 2,
+    COVER_FEEDBACK_BRIGHTNESS = 19,
     STATUS_CAPACITY = 64,
     BITRATE_CAPACITY = 24,
     RATE_CAPACITY = 16,
@@ -487,7 +487,7 @@ static Rect column_area(const NowPlayingScreen *now_playing, int top, int height
     return (Rect){left, top, theme->metrics.screen_width - left - theme->metrics.padding, height};
 }
 
-static bool cover_feedback_asset(const NowPlayingScreen *now_playing, uint32_t *asset)
+static bool cover_feedback(const NowPlayingScreen *now_playing, uint32_t *asset)
 {
     switch (now_playing->feedback) {
     case NOW_PLAYING_FEEDBACK_NEXT:
@@ -511,21 +511,19 @@ static bool cover_feedback_asset(const NowPlayingScreen *now_playing, uint32_t *
 static void draw_cover(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     Image cover;
-    uint32_t asset;
+    uint32_t asset = 0;
     if (!current_cover(now_playing, &cover)) {
         return;
     }
     Layout layout = layout_of(now_playing);
     int size = cover_size(now_playing);
-    if (cover_feedback_asset(now_playing, &asset)) {
-        Rect area = {layout.cover_left, layout.cover_top, size, size};
-        image_draw_blurred(canvas, cover, area, now_playing->config.theme->colors.background,
-                           COVER_FEEDBACK_SHADE);
+    Rect area = {layout.cover_left, layout.cover_top, size, size};
+    if (cover_feedback(now_playing, &asset)) {
+        image_draw_smooth(canvas, cover, area, COVER_FEEDBACK_BRIGHTNESS);
         icon_draw(canvas, asset, area, now_playing->config.theme->colors.text);
         return;
     }
-    image_draw_quad(canvas, cover,
-                    (Quad){layout.cover_left, size, layout.cover_top, size, layout.cover_top, size});
+    image_draw_smooth(canvas, cover, area, IMAGE_BRIGHTNESS_FULL);
 }
 
 static Rect line_area(const Theme *theme, int top, int height)

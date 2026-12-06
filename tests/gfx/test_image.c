@@ -309,61 +309,60 @@ static void a_reflection_stays_inside_the_clip(void)
     CHECK_EQUAL(0x3000, canvas_pixel_at(&canvas, 3, 4));
 }
 
-static void blurring_a_flat_image_only_dims_it(void)
-{
-    static Color flat_pixels[6 * 6];
-    for (int index = 0; index < 36; index++) {
-        flat_pixels[index] = COLOR_RGB(248, 252, 248);
-    }
-    Image flat_image = {.pixels = flat_pixels, .width = 6, .height = 6};
-    Canvas canvas = make_canvas((Rect){0, 0, 6, 6});
-    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, 0, 16);
-    CHECK_EQUAL(COLOR_RGB(248, 252, 248), canvas_pixel_at(&canvas, 3, 3));
-    CHECK_EQUAL(COLOR_RGB(248, 252, 248), canvas_pixel_at(&canvas, 0, 0));
-    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, 0, 8);
-    CHECK_EQUAL((16 << 11) | (32 << 5) | 16, canvas_pixel_at(&canvas, 2, 2));
-    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, 0, 0);
-    CHECK_EQUAL(0, canvas_pixel_at(&canvas, 2, 2));
-    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, COLOR_RGB(16, 16, 16), 0);
-    CHECK_EQUAL(COLOR_RGB(16, 16, 16), canvas_pixel_at(&canvas, 2, 2));
-    image_draw_blurred(&canvas, flat_image, (Rect){0, 0, 6, 6}, COLOR_RGB(0, 0, 0), 16);
-    CHECK_EQUAL(COLOR_RGB(248, 252, 248), canvas_pixel_at(&canvas, 2, 2));
-}
-
-static void a_bright_dot_spreads_to_its_neighbours_and_loses_its_peak(void)
-{
-    static Color dot_pixels[9 * 9];
-    for (int index = 0; index < 81; index++) {
-        dot_pixels[index] = 0;
-    }
-    dot_pixels[4 * 9 + 4] = COLOR_RGB(248, 252, 248);
-    Image dot = {.pixels = dot_pixels, .width = 9, .height = 9};
-    Canvas canvas = make_canvas((Rect){0, 0, 9, 9});
-    image_draw_blurred(&canvas, dot, (Rect){0, 0, 9, 9}, 0, 16);
-    CHECK(canvas_pixel_at(&canvas, 4, 4) != 0);
-    CHECK(canvas_pixel_at(&canvas, 4, 4) != COLOR_RGB(248, 252, 248));
-    CHECK(canvas_pixel_at(&canvas, 5, 4) != 0);
-    CHECK(canvas_pixel_at(&canvas, 4, 6) != 0);
-    CHECK_EQUAL(0, canvas_pixel_at(&canvas, 4, 7));
-    CHECK_EQUAL(0, canvas_pixel_at(&canvas, 0, 0));
-    CHECK_EQUAL(canvas_pixel_at(&canvas, 3, 4), canvas_pixel_at(&canvas, 5, 4));
-}
-
-static void a_blurred_image_is_scaled_to_its_area(void)
+static void smooth_drawing_at_the_native_size_copies_the_image(void)
 {
     Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
-    image_draw_blurred(&canvas, TWO_BY_TWO, (Rect){2, 1, 8, 8}, 0, 16);
-    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 1, 1));
-    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 10, 1));
-    CHECK(canvas_pixel_at(&canvas, 2, 1) != BACKGROUND);
-    CHECK(canvas_pixel_at(&canvas, 9, 8) != BACKGROUND);
+    image_draw_smooth(&canvas, TWO_BY_TWO, (Rect){3, 2, 2, 2}, IMAGE_BRIGHTNESS_FULL);
+    CHECK_EQUAL(0x1000, canvas_pixel_at(&canvas, 3, 2));
+    CHECK_EQUAL(0x2000, canvas_pixel_at(&canvas, 4, 2));
+    CHECK_EQUAL(0x3000, canvas_pixel_at(&canvas, 3, 3));
+    CHECK_EQUAL(0x4000, canvas_pixel_at(&canvas, 4, 3));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 2, 2));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 5, 3));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 3, 4));
 }
 
-static void blurring_stays_inside_the_clip(void)
+static void smooth_upscaling_keeps_the_corners_and_blends_between_them(void)
+{
+    Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
+    image_draw_smooth(&canvas, TWO_BY_TWO, (Rect){2, 1, 8, 8}, IMAGE_BRIGHTNESS_FULL);
+    CHECK_EQUAL(0x1000, canvas_pixel_at(&canvas, 2, 1));
+    CHECK_EQUAL(0x2000, canvas_pixel_at(&canvas, 9, 1));
+    CHECK_EQUAL(0x3000, canvas_pixel_at(&canvas, 2, 8));
+    CHECK_EQUAL(0x4000, canvas_pixel_at(&canvas, 9, 8));
+    unsigned previous = 2;
+    for (int x = 2; x < 10; x++) {
+        unsigned red = (unsigned)canvas_pixel_at(&canvas, x, 1) >> 11;
+        CHECK(red >= previous && red <= 4);
+        previous = red;
+    }
+    unsigned middle = (unsigned)canvas_pixel_at(&canvas, 5, 4) >> 11;
+    CHECK(middle > 2 && middle < 8);
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 1, 1));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 10, 8));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 5, 9));
+}
+
+static void a_lower_brightness_darkens_every_pixel_towards_black(void)
+{
+    Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
+    image_draw_smooth(&canvas, TWO_BY_TWO, (Rect){0, 0, 2, 2}, 16);
+    CHECK_EQUAL(0x0800, canvas_pixel_at(&canvas, 0, 0));
+    CHECK_EQUAL(0x1000, canvas_pixel_at(&canvas, 1, 0));
+    CHECK_EQUAL(0x1800, canvas_pixel_at(&canvas, 0, 1));
+    CHECK_EQUAL(0x2000, canvas_pixel_at(&canvas, 1, 1));
+    image_draw_smooth(&canvas, TWO_BY_TWO, (Rect){0, 0, 2, 2}, 0);
+    CHECK_EQUAL(0, canvas_pixel_at(&canvas, 1, 1));
+    image_draw_smooth(&canvas, TWO_BY_TWO, (Rect){0, 0, 2, 2}, 26);
+    unsigned dimmed = (unsigned)canvas_pixel_at(&canvas, 1, 1) >> 11;
+    CHECK(dimmed > 4 && dimmed < 8);
+}
+
+static void smooth_drawing_stays_inside_the_clip(void)
 {
     Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
     Canvas clipped = canvas_clipped(&canvas, (Rect){4, 3, 4, 2});
-    image_draw_blurred(&clipped, TWO_BY_TWO, (Rect){0, 0, WIDTH, HEIGHT}, 0, 16);
+    image_draw_smooth(&clipped, TWO_BY_TWO, (Rect){0, 0, WIDTH, HEIGHT}, IMAGE_BRIGHTNESS_FULL);
     CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 3, 3));
     CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 8, 3));
     CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 5, 2));
@@ -385,10 +384,10 @@ int main(void)
         TEST_CASE(full_light_draws_the_image_unchanged),
         TEST_CASE(light_runs_from_the_left_edge_to_the_right),
         TEST_CASE(a_reflection_mirrors_the_image_below_and_fades),
-        TEST_CASE(blurring_a_flat_image_only_dims_it),
-        TEST_CASE(a_bright_dot_spreads_to_its_neighbours_and_loses_its_peak),
-        TEST_CASE(a_blurred_image_is_scaled_to_its_area),
-        TEST_CASE(blurring_stays_inside_the_clip),
+        TEST_CASE(smooth_drawing_at_the_native_size_copies_the_image),
+        TEST_CASE(smooth_upscaling_keeps_the_corners_and_blends_between_them),
+        TEST_CASE(a_lower_brightness_darkens_every_pixel_towards_black),
+        TEST_CASE(smooth_drawing_stays_inside_the_clip),
         TEST_CASE(a_reflection_stays_inside_the_clip),
         TEST_CASE(a_lit_quad_samples_the_image_like_a_plain_one),
         TEST_CASE(every_scaled_height_samples_the_exact_rows),

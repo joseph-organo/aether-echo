@@ -204,51 +204,55 @@ void image_draw_reflection(Canvas *canvas, Image image, Quad quad, QuadLight lig
 }
 
 enum {
-    BLUR_REACH = 2,
-    BLUR_TAPS = (2 * BLUR_REACH + 1) * (2 * BLUR_REACH + 1),
-    SHADE_FULL = 16
+    FIELDS = 0x07E0F81F,
+    WEIGHT_BITS = 5,
+    WEIGHT_MAX = 1 << WEIGHT_BITS,
+    FIXED_BITS = 16
 };
 
-static int clamp_to(int value, int limit)
+static uint32_t spread(Color color)
 {
-    return value < 0 ? 0 : (value >= limit ? limit - 1 : value);
+    uint32_t value = color;
+    return (value | value << 16) & FIELDS;
 }
 
-static Color blurred_at(Image image, int x, int y, Color wash, unsigned shade)
+static Color mix565(Color from, Color to, unsigned weight)
 {
-    unsigned red = 0;
-    unsigned green = 0;
-    unsigned blue = 0;
-    for (int row = -BLUR_REACH; row <= BLUR_REACH; row++) {
-        const Color *line = &image.pixels[clamp_to(y + row, image.height) * image.width];
-        for (int column = -BLUR_REACH; column <= BLUR_REACH; column++) {
-            Color color = line[clamp_to(x + column, image.width)];
-            red += (unsigned)color >> 11;
-            green += ((unsigned)color >> 5) & 63;
-            blue += (unsigned)color & 31;
-        }
-    }
-    unsigned clear = (SHADE_FULL - shade) * BLUR_TAPS;
-    unsigned divisor = BLUR_TAPS * SHADE_FULL;
-    unsigned half = divisor / 2;
-    return (Color)(((red * shade + ((unsigned)wash >> 11) * clear + half) / divisor) << 11 |
-                   ((green * shade + (((unsigned)wash >> 5) & 63) * clear + half) / divisor) << 5 |
-                   (blue * shade + ((unsigned)wash & 31) * clear + half) / divisor);
+    uint32_t mixed =
+        (spread(from) * (WEIGHT_MAX - weight) + spread(to) * weight) >> WEIGHT_BITS & FIELDS;
+    return (Color)(mixed | mixed >> 16);
 }
 
-void image_draw_blurred(Canvas *canvas, Image image, Rect area, Color wash, unsigned shade)
+static int source_position(int index, int step, int limit)
+{
+    int position = step / 2 - (1 << (FIXED_BITS - 1)) + index * step;
+    int last = (limit - 1) << FIXED_BITS;
+    return position < 0 ? 0 : (position > last ? last : position);
+}
+
+void image_draw_smooth(Canvas *canvas, Image image, Rect area, unsigned brightness)
 {
     Rect clip = canvas->clip;
     int top = max_of(area.y, clip.y);
     int bottom = min_of(area.y + area.height, clip.y + clip.height);
     int left = max_of(area.x, clip.x);
     int right = min_of(area.x + area.width, clip.x + clip.width);
+    int step_x = (image.width << FIXED_BITS) / area.width;
+    int step_y = (image.height << FIXED_BITS) / area.height;
     for (int y = top; y < bottom; y++) {
-        int source_y = (y - area.y) * image.height / area.height;
+        int v = source_position(y - area.y, step_y, image.height);
+        const Color *first = &image.pixels[(v >> FIXED_BITS) * image.width];
+        const Color *second = v >> FIXED_BITS < image.height - 1 ? first + image.width : first;
+        unsigned across_y = (unsigned)(v >> (FIXED_BITS - WEIGHT_BITS)) & (WEIGHT_MAX - 1);
         Color *target = pixel_address(canvas, left, y);
-        for (int x = left; x < right; x++) {
-            *target++ =
-                blurred_at(image, (x - area.x) * image.width / area.width, source_y, wash, shade);
+        for (int x = left; x < right; x++, target++) {
+            int u = source_position(x - area.x, step_x, image.width);
+            int column = u >> FIXED_BITS;
+            int next = column < image.width - 1 ? column + 1 : column;
+            unsigned across_x = (unsigned)(u >> (FIXED_BITS - WEIGHT_BITS)) & (WEIGHT_MAX - 1);
+            Color color = mix565(mix565(first[column], first[next], across_x),
+                                 mix565(second[column], second[next], across_x), across_y);
+            *target = brightness == IMAGE_BRIGHTNESS_FULL ? color : mix565(0, color, brightness);
         }
     }
 }
