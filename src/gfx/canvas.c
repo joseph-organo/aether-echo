@@ -53,6 +53,57 @@ void canvas_fill_rect(Canvas *canvas, Rect area, Color color)
     }
 }
 
+static unsigned square_root(unsigned value)
+{
+    unsigned root = 0;
+    unsigned bit = 1u << 30;
+    while (bit > value) {
+        bit >>= 2;
+    }
+    while (bit != 0) {
+        if (value >= root + bit) {
+            value -= root + bit;
+            root = (root >> 1) + bit;
+        } else {
+            root >>= 1;
+        }
+        bit >>= 2;
+    }
+    return root;
+}
+
+static int corner_edge(int radius, int row)
+{
+    int span = radius * 16;
+    int offset = span - row * 16 - 8;
+    return span - (int)square_root((unsigned)(span * span - offset * offset));
+}
+
+void canvas_fill_round_rect(Canvas *canvas, Rect area, int radius, Color color)
+{
+    int limit = (area.width < area.height ? area.width : area.height) / 2;
+    radius = radius > limit ? limit : (radius < 0 ? 0 : radius);
+    canvas_fill_rect(canvas, (Rect){area.x, area.y + radius, area.width, area.height - 2 * radius},
+                     color);
+    for (int row = 0; row < radius; row++) {
+        int edge = corner_edge(radius, row);
+        int first = edge / 16;
+        int covered = 16 * (first + 1) - edge;
+        uint8_t alpha = (uint8_t)(covered - covered / 16);
+        int top = area.y + row;
+        int bottom = area.y + area.height - 1 - row;
+        int right = area.x + area.width - 1 - first;
+        Rect span = {area.x + first + 1, top, area.width - 2 * (first + 1), 1};
+        canvas_fill_rect(canvas, span, color);
+        span.y = bottom;
+        canvas_fill_rect(canvas, span, color);
+        canvas_blend_pixel(canvas, (Point){area.x + first, top}, color, alpha);
+        canvas_blend_pixel(canvas, (Point){right, top}, color, alpha);
+        canvas_blend_pixel(canvas, (Point){area.x + first, bottom}, color, alpha);
+        canvas_blend_pixel(canvas, (Point){right, bottom}, color, alpha);
+    }
+}
+
 void canvas_fill_gradient(Canvas *canvas, Rect area, Color top, Color bottom)
 {
     for (int row = 0; row < area.height; row++) {

@@ -29,7 +29,7 @@ enum {
     CODEC_PADDING = 4,
     CODEC_GAP = 7,
     OUTLINE = 1,
-    PROGRESS_HEIGHT = 4,
+    PROGRESS_HEIGHT = 6,
     TIME_SLOT_WIDTH = 48,
     LANDSCAPE_BOTTOM_MARGIN = 6,
     INFO_GAP = 10,
@@ -662,8 +662,12 @@ static void draw_progress(const NowPlayingScreen *now_playing, Canvas *canvas)
                                                      now_playing->status.duration_ms, bar.width);
     Color fill =
         now_playing->scrubbing || volume ? theme->colors.selection_background : theme->colors.text;
-    canvas_fill_rect(canvas, bar, theme->colors.divider);
-    canvas_fill_rect(canvas, (Rect){bar.x, bar.y, filled, bar.height}, fill);
+    canvas_fill_round_rect(canvas, bar, bar.height / 2, theme->colors.divider);
+    if (filled > 0) {
+        canvas_fill_round_rect(
+            canvas, (Rect){bar.x, bar.y, filled > bar.height ? filled : bar.height, bar.height},
+            bar.height / 2, fill);
+    }
 }
 
 static void draw_right_aligned(Canvas *canvas, TextStyle style, Rect area, const char *text)
