@@ -5,12 +5,13 @@
     {"name": "pause", "file": "icons/pause.png", "kind": "alpha", "height": 80},
     {"name": "forward", "file": "icons/forward.png", "kind": "alpha", "height": 80},
     {"name": "backward", "file": "icons/backward.png", "kind": "alpha", "height": 80},
-    {"name": "play_small", "file": "icons/play.png", "kind": "alpha", "height": 12},
-    {"name": "pause_small", "file": "icons/pause_small.png", "kind": "alpha", "height": 12},
-    {"name": "bolt_small", "file": "icons/bolt.png", "kind": "alpha", "height": 10, "crop": true},
+    {"name": "play_small", "file": "icons/play.png", "kind": "alpha", "height": 14},
+    {"name": "pause_small", "file": "icons/pause_small.png", "kind": "alpha", "height": 14},
     {"name": "bolt_large", "file": "icons/bolt.png", "kind": "alpha", "height": 26, "crop": true},
-    {"name": "shuffle", "file": "icons/shuffle.png", "kind": "alpha", "height": 19},
-    {"name": "repeat", "file": "icons/repeat.png", "kind": "alpha", "height": 19},
-    {"name": "repeat_one", "file": "icons/repeat_one.png", "kind": "alpha", "height": 22}
+    {"name": "battery", "file": "icons/battery.png", "kind": "alpha", "width": 26},
+    {"name": "battery_fill", "file": "icons/battery_fill.png", "kind": "alpha", "width": 26},
+    {"name": "bolt_tiny", "file": "icons/bolt.png", "kind": "alpha", "height": 8, "crop": true},
+    {"name": "repeat_small", "file": "icons/repeat.png", "kind": "alpha", "height": 15},
+    {"name": "shuffle_small", "file": "icons/shuffle.png", "kind": "alpha", "height": 15}
   ]
 }

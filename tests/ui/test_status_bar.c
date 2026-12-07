@@ -8,24 +8,32 @@
 #include "ui_test_theme.h"
 
 enum {
-    STATUS_HEADER_HEIGHT = 12,
-    STATUS_ICON_SIZE = 6,
+    SCREEN_WIDTH = 480,
+    HEADER_HEIGHT = 24,
+    ICON_SIZE = 12,
+    PADDING = 10,
+    INSET = 112,
     LOW_BATTERY = 10,
     HALF_BATTERY = 50
 };
 
+static Color status_pixels[SCREEN_WIDTH * HEADER_HEIGHT];
+
 static Theme status_theme(void)
 {
     Theme theme = TEST_THEME;
-    theme.metrics.header_height = STATUS_HEADER_HEIGHT;
-    theme.metrics.status_icon_size = STATUS_ICON_SIZE;
+    theme.metrics.screen_width = SCREEN_WIDTH;
+    theme.metrics.header_height = HEADER_HEIGHT;
+    theme.metrics.header_inset = INSET;
+    theme.metrics.padding = PADDING;
+    theme.metrics.status_icon_size = ICON_SIZE;
     return theme;
 }
 
 static Canvas draw_status(const Theme *theme, StatusBarState state)
 {
     CHECK(asset_fixture_attach_committed());
-    Canvas canvas = ui_test_canvas();
+    Canvas canvas = canvas_make(status_pixels, (Rect){0, 0, SCREEN_WIDTH, HEADER_HEIGHT});
     header_draw(&canvas, theme, "");
     status_bar_draw(&canvas, theme, state);
     return canvas;
@@ -39,11 +47,16 @@ static StatusBarState battery_at(uint8_t percent, bool charging)
                             .charging = charging};
 }
 
+static Rect battery_centre(const Rect *battery)
+{
+    return (Rect){battery->x + 9, battery->y + 3, 6, 6};
+}
+
 static void an_idle_player_without_a_battery_reading_draws_nothing(void)
 {
     Theme theme = status_theme();
     Canvas canvas = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_NONE});
-    Rect header = {0, 0, TEST_SCREEN_WIDTH, STATUS_HEADER_HEIGHT - 1};
+    Rect header = {0, 0, SCREEN_WIDTH, HEADER_HEIGHT - 1};
     CHECK(ui_test_area_has_only(&canvas, header, theme.colors.header_background));
 }
 
@@ -52,23 +65,22 @@ static void a_playing_player_shows_the_play_icon_at_the_left(void)
     Theme theme = status_theme();
     Canvas canvas = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_PLAYING});
     Rect icon = status_bar_playback_area(&theme);
-    Rect middle = {icon.x + 2, icon.y, 3, icon.height};
-    CHECK(icon.x + icon.width <= TEST_HEADER_INSET);
-    CHECK(ui_test_area_has_color(&canvas, middle, theme.colors.header_text));
+    CHECK(icon.x + icon.width <= INSET);
+    CHECK(ui_test_area_has_color(&canvas, icon, theme.colors.header_text));
 }
 
 static void repeat_and_shuffle_show_beside_the_play_icon_only_when_on(void)
 {
     Theme theme = status_theme();
     Rect icon = status_bar_playback_area(&theme);
-    Rect beside = {icon.x + icon.width + 1, 0, 12, STATUS_HEADER_HEIGHT - 1};
+    Rect beside = {icon.x + icon.width + 1, 0, 40, HEADER_HEIGHT - 1};
     Canvas quiet = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_PLAYING});
     CHECK(ui_test_area_has_only(&quiet, beside, theme.colors.header_background));
-    Canvas repeating = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_PLAYING,
-                                                           .repeat = STATUS_REPEAT_ALL});
+    Canvas repeating = draw_status(
+        &theme, (StatusBarState){.playback = STATUS_PLAYBACK_PLAYING, .repeat = STATUS_REPEAT_ALL});
     CHECK(ui_test_area_has_color(&repeating, beside, theme.colors.header_text));
     Canvas shuffling = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_PLAYING,
-                                                           .shuffle = STATUS_SHUFFLE_ALBUMS});
+                                                            .shuffle = STATUS_SHUFFLE_ALBUMS});
     CHECK(ui_test_area_has_color(&shuffling, beside, theme.colors.header_text));
 }
 
@@ -77,9 +89,9 @@ static void a_paused_player_shows_two_bars(void)
     Theme theme = status_theme();
     Canvas canvas = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_PAUSED});
     Rect icon = status_bar_playback_area(&theme);
-    Rect first = {icon.x, icon.y, 1, icon.height};
-    Rect gap = {icon.x + 2, icon.y, 2, icon.height};
-    Rect last = {icon.x + icon.width - 1, icon.y, 1, icon.height};
+    Rect first = {icon.x + 3, icon.y + 3, 2, 6};
+    Rect gap = {icon.x + 5, icon.y, 2, icon.height};
+    Rect last = {icon.x + 7, icon.y + 3, 2, 6};
     CHECK(ui_test_area_has_only(&canvas, first, theme.colors.header_text));
     CHECK(!ui_test_area_has_color(&canvas, gap, theme.colors.header_text));
     CHECK(ui_test_area_has_only(&canvas, last, theme.colors.header_text));
@@ -90,8 +102,8 @@ static void the_battery_sits_inside_the_right_inset(void)
     Theme theme = status_theme();
     Canvas canvas = draw_status(&theme, battery_at(HALF_BATTERY, false));
     Rect battery = status_bar_battery_area(&theme);
-    CHECK(battery.x >= TEST_SCREEN_WIDTH - TEST_HEADER_INSET);
-    CHECK(battery.x + battery.width <= TEST_SCREEN_WIDTH);
+    CHECK(battery.x >= SCREEN_WIDTH - INSET);
+    CHECK(battery.x + battery.width <= SCREEN_WIDTH - PADDING);
     CHECK(ui_test_area_has_color(&canvas, battery, theme.colors.header_text));
 }
 
@@ -104,11 +116,24 @@ static void the_fill_follows_the_charge(void)
     CHECK_EQUAL(16, status_bar_battery_fill_width(250, 16));
 }
 
+static void half_a_battery_is_filled_from_the_left(void)
+{
+    Theme theme = status_theme();
+    Canvas canvas = draw_status(&theme, battery_at(HALF_BATTERY, false));
+    Rect battery = status_bar_battery_area(&theme);
+    Rect filled = {battery.x + 4, battery.y + 4, 6, 4};
+    Rect empty = {battery.x + 15, battery.y + 4, 5, 4};
+    CHECK(ui_test_area_has_only(&canvas, filled, theme.colors.header_text));
+    CHECK(ui_test_area_has_only(&canvas, empty, theme.colors.header_background));
+}
+
 static void a_low_battery_is_drawn_in_the_danger_color(void)
 {
     Theme theme = status_theme();
     Canvas canvas = draw_status(&theme, battery_at(LOW_BATTERY, false));
-    CHECK(ui_test_area_has_color(&canvas, status_bar_battery_area(&theme), theme.colors.danger));
+    Rect battery = status_bar_battery_area(&theme);
+    CHECK(ui_test_area_has_color(&canvas, battery, theme.colors.danger));
+    CHECK(!ui_test_area_has_color(&canvas, battery, theme.colors.header_text));
 }
 
 static void a_charging_battery_is_drawn_in_the_success_color(void)
@@ -118,6 +143,18 @@ static void a_charging_battery_is_drawn_in_the_success_color(void)
     Rect battery = status_bar_battery_area(&theme);
     CHECK(ui_test_area_has_color(&canvas, battery, theme.colors.success));
     CHECK(!ui_test_area_has_color(&canvas, battery, theme.colors.danger));
+}
+
+static void a_charging_battery_is_full_with_a_bolt_inside(void)
+{
+    Theme theme = status_theme();
+    Rect battery = status_bar_battery_area(&theme);
+    Rect centre = battery_centre(&battery);
+    Canvas charging = draw_status(&theme, battery_at(LOW_BATTERY, true));
+    CHECK(ui_test_area_has_color(&charging, centre, theme.colors.success));
+    CHECK(ui_test_area_has_color(&charging, centre, theme.colors.header_background));
+    Canvas resting = draw_status(&theme, battery_at(100, false));
+    CHECK(ui_test_area_has_only(&resting, centre, theme.colors.header_text));
 }
 
 static void the_percentage_reads_as_a_number_and_a_percent_sign(void)
@@ -135,7 +172,7 @@ static void the_percentage_sits_just_left_of_the_battery(void)
 {
     Theme theme = status_theme();
     Rect battery = status_bar_battery_area(&theme);
-    Rect percent = status_bar_percent_area(&theme, "73%", false);
+    Rect percent = status_bar_percent_area(&theme, "73%");
     CHECK(percent.width > 0);
     CHECK(percent.x + percent.width < battery.x);
     CHECK(percent.x + percent.width >= battery.x - theme.metrics.padding);
@@ -145,8 +182,10 @@ static void a_known_battery_shows_its_percentage(void)
 {
     Theme theme = status_theme();
     Canvas canvas = draw_status(&theme, battery_at(HALF_BATTERY, false));
-    Rect percent = status_bar_percent_area(&theme, "50%", false);
+    Rect percent = status_bar_percent_area(&theme, "50%");
     CHECK(!ui_test_area_has_only(&canvas, percent, theme.colors.header_background));
+    Canvas charging = draw_status(&theme, battery_at(HALF_BATTERY, true));
+    CHECK(!ui_test_area_has_only(&charging, percent, theme.colors.header_background));
 }
 
 static void an_unknown_battery_shows_no_percentage(void)
@@ -155,30 +194,8 @@ static void an_unknown_battery_shows_no_percentage(void)
     StatusBarState state = battery_at(HALF_BATTERY, false);
     state.battery_known = false;
     Canvas canvas = draw_status(&theme, state);
-    Rect percent = status_bar_percent_area(&theme, "50%", false);
+    Rect percent = status_bar_percent_area(&theme, "50%");
     CHECK(ui_test_area_has_only(&canvas, percent, theme.colors.header_background));
-}
-
-static void a_charging_battery_has_a_bolt_beside_it(void)
-{
-    Theme theme = status_theme();
-    Rect bolt = status_bar_bolt_area(&theme);
-    Rect battery = status_bar_battery_area(&theme);
-    CHECK(bolt.x + bolt.width < battery.x);
-    Canvas charging = draw_status(&theme, battery_at(50, true));
-    CHECK(ui_test_area_has_color(&charging, bolt, theme.colors.success));
-    Canvas resting = draw_status(&theme, battery_at(50, false));
-    CHECK(!ui_test_area_has_color(&resting, bolt, theme.colors.success));
-}
-
-static void the_percentage_moves_left_of_the_bolt_while_charging(void)
-{
-    Theme theme = status_theme();
-    Rect bolt = status_bar_bolt_area(&theme);
-    Rect percent = status_bar_percent_area(&theme, "50%", true);
-    CHECK(percent.x + percent.width < bolt.x);
-    Canvas canvas = draw_status(&theme, battery_at(50, true));
-    CHECK(!ui_test_area_has_only(&canvas, percent, theme.colors.header_background));
 }
 
 int main(void)
@@ -194,10 +211,10 @@ int main(void)
         TEST_CASE(a_paused_player_shows_two_bars),
         TEST_CASE(the_battery_sits_inside_the_right_inset),
         TEST_CASE(the_fill_follows_the_charge),
+        TEST_CASE(half_a_battery_is_filled_from_the_left),
         TEST_CASE(a_low_battery_is_drawn_in_the_danger_color),
         TEST_CASE(a_charging_battery_is_drawn_in_the_success_color),
-        TEST_CASE(a_charging_battery_has_a_bolt_beside_it),
-        TEST_CASE(the_percentage_moves_left_of_the_bolt_while_charging),
+        TEST_CASE(a_charging_battery_is_full_with_a_bolt_inside),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

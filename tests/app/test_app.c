@@ -2,6 +2,7 @@
 
 #include "app/app.h"
 #include "app_internal.h"
+#include "asset_pack_fixture.h"
 #include "check.h"
 #include "default_theme.h"
 #include "fake_hal.h"
@@ -1560,6 +1561,7 @@ static bool area_has_color(Rect area, Color color)
 
 static void the_header_shows_the_play_state_and_battery(void)
 {
+    CHECK(asset_fixture_attach_committed());
     start_app_with_library();
     fake_hal_set_battery((HalBattery){.known = true, .percent = HALF_BATTERY, .charging = false});
     Color icon = DEFAULT_THEME.colors.header_text;

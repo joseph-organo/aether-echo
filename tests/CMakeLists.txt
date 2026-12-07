@@ -134,7 +134,7 @@ endforeach()
 
 echo_add_unit_test(NAME test_app
     SOURCES app/test_app.c app/fake_hal.c
-    LIBRARIES echo_app echo_library_fixtures
+    LIBRARIES echo_app echo_library_fixtures echo_ui_fixtures
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
 echo_add_unit_test(NAME test_release_diagnostics

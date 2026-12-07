@@ -7,11 +7,10 @@
 #include "ui/label.h"
 
 enum {
-    BORDER = 1,
     FILL_INSET = 2,
     NUB_DIVISOR = 5,
-    BOLT_WIDTH_TENTHS = 6,
     BLUETOOTH_WIDTH_TENTHS = 7,
+    MODE_ICON_DIVISOR = 6,
     TENTHS = 10,
     FULL_PERCENT = 100
 };
@@ -69,33 +68,24 @@ static int percent_gap(const Theme *theme)
     return theme->metrics.padding / 2 > 0 ? theme->metrics.padding / 2 : 1;
 }
 
-Rect status_bar_bolt_area(const Theme *theme)
+Rect status_bar_percent_area(const Theme *theme, const char *text)
 {
     Rect battery = status_bar_battery_area(theme);
-    int width = theme->metrics.status_icon_size * BOLT_WIDTH_TENTHS / TENTHS;
-    int bolt_width = width > 0 ? width : 1;
-    return (Rect){battery.x - percent_gap(theme) - bolt_width, battery.y, bolt_width,
-                  battery.height};
-}
-
-Rect status_bar_percent_area(const Theme *theme, const char *text, bool charging)
-{
-    Rect beside = charging ? status_bar_bolt_area(theme) : status_bar_battery_area(theme);
     int width = text_width(theme->fonts.small, text);
-    return (Rect){beside.x - percent_gap(theme) - width, beside.y, width, beside.height};
+    return (Rect){battery.x - percent_gap(theme) - width, battery.y, width, battery.height};
 }
 
-static void draw_percent(Canvas *canvas, const Theme *theme, uint8_t percent, bool charging)
+static void draw_percent(Canvas *canvas, const Theme *theme, uint8_t percent)
 {
     char text[STATUS_BAR_PERCENT_CAPACITY];
     status_bar_percent_text(percent, text, sizeof text);
-    Rect area = status_bar_percent_area(theme, text, charging);
+    Rect area = status_bar_percent_area(theme, text);
     TextStyle style = {.font = theme->fonts.small, .color = theme->colors.header_text};
     label_draw(canvas, style,
                (Label){.area = label_centered_area(style.font, area, text), .text = text});
 }
 
-static Color fill_color(const Theme *theme, StatusBarState state)
+static Color battery_color(const Theme *theme, StatusBarState state)
 {
     if (state.charging) {
         return theme->colors.success;
@@ -104,35 +94,32 @@ static Color fill_color(const Theme *theme, StatusBarState state)
                                                                    : theme->colors.header_text;
 }
 
-static void draw_outline(Canvas *canvas, Rect body, Color color)
-{
-    canvas_fill_rect(canvas, (Rect){body.x, body.y, body.width, BORDER}, color);
-    canvas_fill_rect(canvas, (Rect){body.x, body.y + body.height - BORDER, body.width, BORDER},
-                     color);
-    canvas_fill_rect(canvas, (Rect){body.x, body.y, BORDER, body.height}, color);
-    canvas_fill_rect(canvas, (Rect){body.x + body.width - BORDER, body.y, BORDER, body.height},
-                     color);
-}
-
 static void draw_battery(Canvas *canvas, const Theme *theme, StatusBarState state)
 {
     Rect area = status_bar_battery_area(theme);
     int size = theme->metrics.status_icon_size;
-    Rect body = {area.x, area.y, 2 * size, size};
-    int nub = nub_width(size);
-    Rect tip = {body.x + body.width, area.y + size / 3, nub, size - 2 * (size / 3)};
-    Rect inner = {body.x + FILL_INSET, body.y + FILL_INSET, body.width - 2 * FILL_INSET,
-                  body.height - 2 * FILL_INSET};
-    Color color = theme->colors.header_text;
-    draw_outline(canvas, body, color);
-    canvas_fill_rect(canvas, tip, color);
-    inner.width = status_bar_battery_fill_width(state.battery_percent, inner.width);
-    canvas_fill_rect(canvas, inner, fill_color(theme, state));
+    int inner_width = 2 * size - 2 * FILL_INSET;
+    int width = state.charging ? inner_width
+                               : status_bar_battery_fill_width(state.battery_percent, inner_width);
+    Color color = battery_color(theme, state);
+    icon_draw(canvas, ASSET_BATTERY, area, color);
+    if (width > 0) {
+        Canvas fill =
+            canvas_clipped(canvas, (Rect){area.x + FILL_INSET, area.y, width, area.height});
+        icon_draw(&fill, ASSET_BATTERY_FILL, area, color);
+    }
+    if (state.charging) {
+        icon_draw(canvas, ASSET_BOLT_TINY, area, theme->colors.header_background);
+    }
 }
 
-static int draw_mode_text(Canvas *canvas, const Theme *theme, int x, const char *text)
+static int draw_mode(Canvas *canvas, const Theme *theme, int x, uint32_t asset, const char *text)
 {
     Rect playback = status_bar_playback_area(theme);
+    Rect icon = {x, playback.y, playback.width + playback.width / MODE_ICON_DIVISOR,
+                 playback.height};
+    icon_draw(canvas, asset, icon, theme->colors.header_text);
+    x += icon.width + percent_gap(theme) / 2;
     TextStyle style = {.font = theme->fonts.small, .color = theme->colors.header_text};
     int width = text_width(style.font, text);
     Rect area = {x, playback.y, width, playback.height};
@@ -158,16 +145,15 @@ void status_bar_draw(Canvas *canvas, const Theme *theme, StatusBarState state)
     Rect last = state.bluetooth != STATUS_BLUETOOTH_OFF ? status_bar_bluetooth_area(theme) : icon;
     int x = last.x + last.width + percent_gap(theme);
     if (state.repeat != STATUS_REPEAT_OFF) {
-        x = draw_mode_text(canvas, theme, x, state.repeat == STATUS_REPEAT_ONE ? "1" : "ALL");
+        x = draw_mode(canvas, theme, x, ASSET_REPEAT_SMALL,
+                      state.repeat == STATUS_REPEAT_ONE ? "1" : "ALL");
     }
     if (state.shuffle != STATUS_SHUFFLE_OFF) {
-        draw_mode_text(canvas, theme, x, state.shuffle == STATUS_SHUFFLE_ALBUMS ? "A" : "S");
+        draw_mode(canvas, theme, x, ASSET_SHUFFLE_SMALL,
+                  state.shuffle == STATUS_SHUFFLE_ALBUMS ? "A" : "S");
     }
     if (state.battery_known) {
         draw_battery(canvas, theme, state);
-        if (state.charging) {
-            icon_draw(canvas, ASSET_BOLT_SMALL, status_bar_bolt_area(theme), theme->colors.success);
-        }
-        draw_percent(canvas, theme, state.battery_percent, state.charging);
+        draw_percent(canvas, theme, state.battery_percent);
     }
 }

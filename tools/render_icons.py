@@ -1,7 +1,7 @@
-"""Renders the icon sources in assets/ui/svg/ to the 240x240 PNGs in assets/ui/icons/.
+"""Renders the icon sources in assets/ui/svg/ to the PNGs in assets/ui/icons/, 240 pixels wide.
 
-Each SVG is a 24x24 design; the PNGs are drawn at ten pixels per unit, so tools/asset_pack.py can scale
-them down with plenty of detail. This needs cairosvg (pip install cairosvg), which the firmware
+Each SVG is a 24x24 design (the battery is 26x12); tools/asset_pack.py scales the PNGs down with plenty of
+detail. This needs cairosvg (pip install cairosvg), which the firmware
 build does not: run it only after editing an SVG, then run tools/asset_pack.py.
 """
 import sys
@@ -22,8 +22,7 @@ def main():
     RENDERED.mkdir(parents=True, exist_ok=True)
     for source in sorted(SOURCES.glob("*.svg")):
         target = RENDERED / (source.stem + ".png")
-        cairosvg.svg2png(url=str(source), write_to=str(target), output_width=PIXELS,
-                         output_height=PIXELS)
+        cairosvg.svg2png(url=str(source), write_to=str(target), output_width=PIXELS)
         print(f"{source.name} -> {target.name}")
     return 0
 
