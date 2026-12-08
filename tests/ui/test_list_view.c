@@ -1,3 +1,4 @@
+#include "asset_pack_fixture.h"
 #include "check.h"
 #include "ui/list_view.h"
 #include "ui_test_canvas.h"
@@ -175,9 +176,28 @@ static void the_selected_row_is_highlighted(void)
     move_times(&view, 1, 1);
     Canvas canvas = ui_test_canvas();
     list_view_draw(&view, &canvas, theme_content_area(&TEST_THEME), 100);
-    CHECK(ui_test_area_has_only(&canvas, row_rect(1), TEST_THEME.colors.selection_background));
+    CHECK(ui_test_area_has_only(&canvas, row_rect(1), TEST_THEME.colors.row_highlight));
     CHECK(ui_test_area_has_only(&canvas, row_rect(0), TEST_THEME.colors.background));
     CHECK(ui_test_area_has_only(&canvas, row_rect(2), TEST_THEME.colors.background));
+}
+
+static void the_selected_row_is_a_tab_with_a_flat_left_and_a_round_right_end(void)
+{
+    Theme theme = TEST_THEME;
+    theme.metrics.row_height = 12;
+    theme.metrics.padding = 2;
+    ListView view = list_of(1);
+    view.theme = &theme;
+    Canvas canvas = ui_test_canvas();
+    Rect content = theme_content_area(&theme);
+    list_view_draw(&view, &canvas, content, 100);
+    int right = content.x + content.width - 1;
+    Color highlight = theme.colors.row_highlight;
+    CHECK_EQUAL(highlight, canvas_pixel_at(&canvas, 0, content.y));
+    CHECK_EQUAL(highlight, canvas_pixel_at(&canvas, 0, content.y + 11));
+    CHECK_EQUAL(highlight, canvas_pixel_at(&canvas, right - 1, content.y + 6));
+    CHECK(canvas_pixel_at(&canvas, right - 1, content.y) != highlight);
+    CHECK_EQUAL(theme.colors.background, canvas_pixel_at(&canvas, right, content.y + 6));
 }
 
 static void the_selected_row_is_one_flat_color(void)
@@ -191,11 +211,9 @@ static void the_selected_row_is_one_flat_color(void)
     Canvas canvas = ui_test_canvas();
     list_view_draw(&view, &canvas, theme_content_area(&theme), 100);
     Rect row = row_rect(1);
-    CHECK_EQUAL(theme.colors.selection_background, canvas_pixel_at(&canvas, 0, row.y));
-    CHECK_EQUAL(theme.colors.selection_background,
-                canvas_pixel_at(&canvas, 0, row.y + 1));
-    CHECK_EQUAL(theme.colors.selection_background,
-                canvas_pixel_at(&canvas, 0, row.y + row.height - 1));
+    CHECK_EQUAL(theme.colors.row_highlight, canvas_pixel_at(&canvas, 0, row.y));
+    CHECK_EQUAL(theme.colors.row_highlight, canvas_pixel_at(&canvas, 0, row.y + 1));
+    CHECK_EQUAL(theme.colors.row_highlight, canvas_pixel_at(&canvas, 0, row.y + row.height - 1));
 }
 
 static void the_scrollbar_thumb_sits_inset_without_a_track(void)
@@ -211,14 +229,29 @@ static void the_scrollbar_thumb_sits_inset_without_a_track(void)
 
 static void a_row_that_opens_something_shows_a_chevron(void)
 {
+    enum {
+        WIDTH = 80,
+        HEIGHT = 90,
+        ROW = 24
+    };
+    static Color pixels[WIDTH * HEIGHT];
+    CHECK(asset_fixture_attach_committed());
+    Theme theme = TEST_THEME;
+    theme.metrics.screen_width = WIDTH;
+    theme.metrics.screen_height = HEIGHT;
+    theme.metrics.row_height = ROW;
+    theme.metrics.padding = 10;
     ListView view = list_of(3);
+    view.theme = &theme;
     items.opens_at_one = true;
-    Canvas canvas = ui_test_canvas();
-    list_view_draw(&view, &canvas, theme_content_area(&TEST_THEME), 100);
-    Rect right_of_row_one = {TEST_SCREEN_WIDTH - 8, row_rect(1).y, 8, TEST_ROW_HEIGHT};
-    Rect right_of_row_two = {TEST_SCREEN_WIDTH - 8, row_rect(2).y, 8, TEST_ROW_HEIGHT};
-    CHECK(!ui_test_area_has_only(&canvas, right_of_row_one, TEST_THEME.colors.background));
-    CHECK(ui_test_area_has_only(&canvas, right_of_row_two, TEST_THEME.colors.background));
+    Canvas canvas = canvas_make(pixels, (Rect){0, 0, WIDTH, HEIGHT});
+    canvas_clear(&canvas, theme.colors.background);
+    Rect content = theme_content_area(&theme);
+    list_view_draw(&view, &canvas, content, 100);
+    Rect right_of_row_one = {WIDTH - 24, content.y + ROW, 24, ROW};
+    Rect right_of_row_two = {WIDTH - 24, content.y + 2 * ROW, 24, ROW};
+    CHECK(ui_test_area_has_color(&canvas, right_of_row_one, theme.colors.chevron));
+    CHECK(ui_test_area_has_only(&canvas, right_of_row_two, theme.colors.background));
 }
 
 static void the_scrollbar_appears_only_when_items_overflow(void)
@@ -279,6 +312,7 @@ int main(void)
         TEST_CASE(the_selected_row_is_highlighted),
         TEST_CASE(the_scrollbar_appears_only_when_items_overflow),
         TEST_CASE(the_selected_row_is_one_flat_color),
+        TEST_CASE(the_selected_row_is_a_tab_with_a_flat_left_and_a_round_right_end),
         TEST_CASE(the_scrollbar_thumb_sits_inset_without_a_track),
         TEST_CASE(a_row_that_opens_something_shows_a_chevron),
         TEST_CASE(a_detail_is_drawn_in_the_secondary_color_at_the_right),

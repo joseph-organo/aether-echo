@@ -21,6 +21,7 @@ const Theme TEST_THEME = {
             .danger = 0xF800,
             .success = 0x07E0,
             .chevron = 0xC618,
+            .row_highlight = 0x07FF,
         },
     .fonts = {.title = &TINY_FONT, .body = &TINY_FONT, .small = &TINY_FONT},
     .metrics =

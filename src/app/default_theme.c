@@ -21,7 +21,8 @@ const Theme DEFAULT_THEME = {
             .scrollbar_thumb = COLOR_RGB(96, 97, 106),
             .danger = COLOR_RGB(235, 77, 61),
             .success = COLOR_RGB(52, 199, 89),
-            .chevron = COLOR_RGB(110, 110, 118),
+            .chevron = COLOR_RGB(228, 227, 234),
+            .row_highlight = COLOR_RGB(37, 40, 52),
         },
     .fonts =
         {

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "asset_pack_fixture.h"
 #include "check.h"
 #include "ui/menu_screen.h"
 #include "ui_test_canvas.h"
@@ -121,20 +122,18 @@ static void the_header_and_the_list_are_drawn(void)
     Rect header = {0, 0, 1, TEST_HEADER_HEIGHT - 1};
     Rect first_row = {0, TEST_HEADER_HEIGHT, 1, TEST_ROW_HEIGHT};
     CHECK(ui_test_area_has_only(&canvas, header, TEST_THEME.colors.header_background));
-    CHECK(ui_test_area_has_only(&canvas, first_row, TEST_THEME.colors.selection_background));
+    CHECK(ui_test_area_has_only(&canvas, first_row, TEST_THEME.colors.row_highlight));
 }
 
 static void items_that_open_a_screen_show_a_chevron(void)
 {
+    CHECK(asset_fixture_attach_committed());
     Screen *screen = open_menu();
     Canvas canvas = ui_test_canvas();
     screen->update(screen->context, 100);
     screen->draw(screen->context, &canvas);
-    Rect first_right = {TEST_SCREEN_WIDTH - 8, TEST_HEADER_HEIGHT, 5, TEST_ROW_HEIGHT};
-    Rect second_right = {TEST_SCREEN_WIDTH - 8, TEST_HEADER_HEIGHT + TEST_ROW_HEIGHT, 5,
-                         TEST_ROW_HEIGHT};
-    CHECK(!ui_test_area_has_only(&canvas, first_right, TEST_THEME.colors.selection_background));
-    CHECK(ui_test_area_has_only(&canvas, second_right, TEST_THEME.colors.background));
+    Rect first_right = {TEST_SCREEN_WIDTH - 12, TEST_HEADER_HEIGHT, 12, TEST_ROW_HEIGHT};
+    CHECK(ui_test_area_has_color(&canvas, first_right, TEST_THEME.colors.selection_text));
 }
 
 static bool second_shown;

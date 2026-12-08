@@ -2,7 +2,10 @@
 
 #include <stddef.h>
 
+#include "gfx/asset_pack.h"
 #include "gfx/text.h"
+#include "ui/asset_ids.h"
+#include "ui/icons.h"
 #include "ui/label.h"
 
 enum {
@@ -15,7 +18,6 @@ enum {
     SECTION_SHARE_PARTS_WIDE = 7
 };
 
-static const char CHEVRON[] = "\xE2\x80\xBA";
 static const char SECTION_LABELS[][2] = {"#", "A", "B", "C", "D", "E", "F", "G", "H", "I",
                                          "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S",
                                          "T", "U", "V", "W", "X", "Y", "Z", "#"};
@@ -209,10 +211,11 @@ static Row draw_chevron(const ListView *view, Canvas *canvas, Row row)
         return row;
     }
     Color color = row.selected ? view->theme->colors.selection_text : view->theme->colors.chevron;
-    TextStyle style = {.font = view->theme->fonts.title, .color = color};
-    int width = text_width(style.font, CHEVRON);
+    int width = 0;
+    int height;
+    asset_pack_size(ASSET_CHEVRON, &width, &height);
     Rect area = {row.text.x + row.text.width - width, row.text.y, width, row.text.height};
-    label_draw(canvas, style, (Label){.area = area, .text = CHEVRON});
+    icon_draw(canvas, ASSET_CHEVRON, area, color);
     row.text.width -= width + view->theme->metrics.detail_gap;
     return row;
 }
@@ -262,10 +265,20 @@ static void draw_label(const ListView *view, Canvas *canvas, Row row, uint32_t n
     label_draw_scrolling(canvas, style, label, (Marquee){.offset = offset, .gap = timing.gap_px});
 }
 
+static void draw_selection(const ListView *view, Canvas *canvas, Rect area)
+{
+    int radius = area.height / 2;
+    int margin = view->theme->metrics.padding / 2;
+    Canvas visible = canvas_clipped(canvas, area);
+    canvas_fill_round_rect(
+        &visible, (Rect){area.x - radius, area.y, area.width + radius - margin, area.height},
+        radius, view->theme->colors.row_highlight);
+}
+
 static void draw_row(const ListView *view, Canvas *canvas, Row row, uint32_t now_ms)
 {
     if (row.selected) {
-        canvas_fill_rect(canvas, row.area, view->theme->colors.selection_background);
+        draw_selection(view, canvas, row.area);
     }
     draw_label(view, canvas, draw_detail(view, canvas, draw_chevron(view, canvas, row)), now_ms);
 }

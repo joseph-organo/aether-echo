@@ -12,6 +12,7 @@
     {"name": "battery_fill", "file": "icons/battery_fill.png", "kind": "alpha", "width": 26},
     {"name": "bolt_tiny", "file": "icons/bolt.png", "kind": "alpha", "height": 8, "crop": true},
     {"name": "repeat_small", "file": "icons/repeat.png", "kind": "alpha", "height": 15},
-    {"name": "shuffle_small", "file": "icons/shuffle.png", "kind": "alpha", "height": 15}
+    {"name": "shuffle_small", "file": "icons/shuffle.png", "kind": "alpha", "height": 15},
+    {"name": "chevron", "file": "icons/chevron.png", "kind": "alpha", "height": 15}
   ]
 }

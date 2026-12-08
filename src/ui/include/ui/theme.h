@@ -22,6 +22,7 @@ typedef struct ThemeColors {
     Color danger;
     Color success;
     Color chevron;
+    Color row_highlight;
 } ThemeColors;
 
 typedef struct ThemeFonts {
