@@ -110,32 +110,44 @@ static MenuItem action_item(StringId label, ScreenAction (*select)(void *context
 
 void diagnostics_menu_build(AppScreens *screens, AppOptions *options, const Theme *theme)
 {
-    MenuItem *items = screens->diagnostics_items;
     screens->clock = (ClockOption){.failed = false};
     screens->core1 = (Core1Option){.run = false};
     screens->core1_accel = (Core1AccelOption){.run = false};
-    int count = 0;
-    items[count++] = app_screens_open_item(i18n_text(STR_DIAG_KEY_TEST),
-                                           test_pattern_screen_init(&screens->test_pattern));
-    items[count++] = action_item(STR_DIAG_FRAME_TIME, toggle_frame_time, options, frame_time_value);
-    items[count++] = value_item(STR_DIAG_FIRMWARE, diagnostics_row_firmware);
-    items[count++] = action_item(STR_DIAG_CPU_CLOCK, cycle_clock, &screens->clock, clock_value);
-    items[count++] = action_item(STR_DIAG_CORE1, run_core1_test, &screens->core1, core1_value);
-    items[count++] = value_item(STR_DIAG_BATTERY, diagnostics_row_battery);
-    items[count++] = value_item(STR_DIAG_BOOT_HOLD, boot_hold_value);
-    items[count++] = value_item(STR_DIAG_LAST_START, diagnostics_row_start);
-    items[count++] = value_item(STR_DIAG_LAST_STEP, diagnostics_row_last_step);
-    items[count++] = value_item(STR_DIAG_LAST_BATTERY, diagnostics_row_last_battery);
-    items[count++] = (MenuItem){.label = i18n_text(STR_BT_TITLE),
-                                .select = bluetooth_screen_open_details,
-                                .context = &screens->bluetooth,
-                                .value = NULL,
-                                .opens = true};
-    items[count++] = action_item(STR_DIAG_POWER_TAPS, toggle_power_taps, options, power_taps_value);
-    items[count++] = value_item(STR_DIAG_JACK_SINGLE_ENDED, diagnostics_row_jack_single_ended);
-    items[count++] = value_item(STR_DIAG_JACK_BALANCED, diagnostics_row_jack_balanced);
-    items[count++] = action_item(STR_DIAG_LPC_ACCEL, run_core1_accel_test, &screens->core1_accel,
-                                 core1_accel_value);
-    items[count++] = value_item(STR_DIAG_LAST_USB, diagnostics_row_usb_last);
-    app_screens_build_menu(&screens->diagnostics, i18n_text(STR_DIAG_TITLE), items, count, theme);
+    MenuItem *hardware = screens->hardware_items;
+    hardware[0] = value_item(STR_DIAG_BATTERY, diagnostics_row_battery);
+    hardware[1] = action_item(STR_DIAG_CORE1, run_core1_test, &screens->core1, core1_value);
+    hardware[2] = value_item(STR_DIAG_JACK_SINGLE_ENDED, diagnostics_row_jack_single_ended);
+    hardware[3] = value_item(STR_DIAG_JACK_BALANCED, diagnostics_row_jack_balanced);
+    hardware[4] = action_item(STR_DIAG_LPC_ACCEL, run_core1_accel_test, &screens->core1_accel,
+                              core1_accel_value);
+    app_screens_build_menu(&screens->hardware, i18n_text(STR_DIAG_HARDWARE), hardware,
+                           DIAGNOSTICS_GROUP_COUNT, theme);
+    MenuItem *logs = screens->boot_log_items;
+    logs[0] = value_item(STR_DIAG_BOOT_HOLD, boot_hold_value);
+    logs[1] = value_item(STR_DIAG_LAST_START, diagnostics_row_start);
+    logs[2] = value_item(STR_DIAG_LAST_STEP, diagnostics_row_last_step);
+    logs[3] = value_item(STR_DIAG_LAST_BATTERY, diagnostics_row_last_battery);
+    logs[4] = value_item(STR_DIAG_LAST_USB, diagnostics_row_usb_last);
+    app_screens_build_menu(&screens->boot_logs, i18n_text(STR_DIAG_BOOT_LOGS), logs,
+                           DIAGNOSTICS_GROUP_COUNT, theme);
+    MenuItem *debug = screens->debug_items;
+    debug[0] = app_screens_open_item(i18n_text(STR_DIAG_KEY_TEST),
+                                     test_pattern_screen_init(&screens->test_pattern));
+    debug[1] = action_item(STR_DIAG_FRAME_TIME, toggle_frame_time, options, frame_time_value);
+    debug[2] = action_item(STR_DIAG_CPU_CLOCK, cycle_clock, &screens->clock, clock_value);
+    debug[3] = action_item(STR_DIAG_POWER_TAPS, toggle_power_taps, options, power_taps_value);
+    debug[4] = (MenuItem){.label = i18n_text(STR_BT_TITLE),
+                          .select = bluetooth_screen_open_details,
+                          .context = &screens->bluetooth,
+                          .value = NULL,
+                          .opens = true};
+    app_screens_build_menu(&screens->debug, i18n_text(STR_DIAG_DEBUG), debug,
+                           DIAGNOSTICS_GROUP_COUNT, theme);
+    MenuItem *items = screens->diagnostics_items;
+    items[0] = value_item(STR_DIAG_FIRMWARE, diagnostics_row_firmware);
+    items[1] = app_screens_open_item(i18n_text(STR_DIAG_HARDWARE), &screens->hardware.screen);
+    items[2] = app_screens_open_item(i18n_text(STR_DIAG_BOOT_LOGS), &screens->boot_logs.screen);
+    items[3] = app_screens_open_item(i18n_text(STR_DIAG_DEBUG), &screens->debug.screen);
+    app_screens_build_menu(&screens->diagnostics, i18n_text(STR_SETTINGS_OTHERS), items,
+                           DIAGNOSTICS_TOP_COUNT, theme);
 }

@@ -1,6 +1,5 @@
 add_library(echo_ui STATIC
     bars.c
-    choice_screen.c
     cover_flow.c
     fade.c
     slide.c

@@ -125,7 +125,7 @@ target_compile_definitions(echo_ui_fixtures PRIVATE ECHO_ASSET_PACK_PATH="${ECHO
 target_link_libraries(echo_ui_fixtures PUBLIC echo_ui PRIVATE echo_options)
 
 foreach(ui_test theme_layout list_view list_navigation fast_scroll header menu_screen message_screen
-        choice_screen toast status_bar bars logo)
+        toast status_bar bars logo)
     echo_add_unit_test(NAME test_${ui_test}
         SOURCES ui/test_${ui_test}.c
         LIBRARIES echo_ui_fixtures
@@ -210,11 +210,6 @@ echo_add_unit_test(NAME test_bluetooth_link
 )
 echo_add_unit_test(NAME test_bluetooth_screen
     SOURCES app/test_bluetooth_screen.c app/fake_hal.c
-    LIBRARIES echo_app echo_library_scan
-    PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
-)
-echo_add_unit_test(NAME test_stopwatch_screen
-    SOURCES app/test_stopwatch_screen.c app/fake_hal.c
     LIBRARIES echo_app echo_library_scan
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )

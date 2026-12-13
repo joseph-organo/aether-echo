@@ -4,6 +4,13 @@
 
 #include "ui/header.h"
 #include "ui/list_navigation.h"
+#include "ui/navigation.h"
+
+enum {
+    EDIT_TEXT_CAPACITY = 32
+};
+
+static char edit_text[EDIT_TEXT_CAPACITY];
 
 static bool is_shown(const MenuItem *item)
 {
@@ -41,10 +48,29 @@ static const char *item_label(const void *context, int index)
     return shown_item(context, index)->label;
 }
 
+static void bracket_value(const char *value)
+{
+    int length = 0;
+    edit_text[length++] = '<';
+    edit_text[length++] = ' ';
+    for (; value != NULL && *value != '\0' && length < EDIT_TEXT_CAPACITY - 3; value++) {
+        edit_text[length++] = *value;
+    }
+    edit_text[length++] = ' ';
+    edit_text[length++] = '>';
+    edit_text[length] = '\0';
+}
+
 static const char *item_value(const void *context, int index)
 {
-    const MenuItem *item = shown_item(context, index);
-    return item->value != NULL ? item->value(item->context) : NULL;
+    const MenuScreen *menu = context;
+    const MenuItem *item = shown_item(menu, index);
+    const char *value = item->value != NULL ? item->value(item->context) : NULL;
+    if (item != menu->editing) {
+        return value;
+    }
+    bracket_value(value);
+    return edit_text;
 }
 
 static bool item_opens(const void *context, int index)
@@ -54,8 +80,45 @@ static bool item_opens(const void *context, int index)
 
 static ScreenAction select_item(void *context, int index)
 {
-    const MenuItem *item = shown_item(context, index);
+    MenuScreen *menu = context;
+    const MenuItem *item = shown_item(menu, index);
+    if (item->range != NULL) {
+        menu->editing = item;
+        menu->original = item->range->current(item->context);
+        return screen_action_none();
+    }
     return item->select != NULL ? item->select(item->context) : screen_action_none();
+}
+
+static int stepped(const MenuRange *range, int value, int step)
+{
+    int next = value + step;
+    return next < 0 ? 0 : (next >= range->count ? range->count - 1 : next);
+}
+
+static ScreenAction edit_key(MenuScreen *menu, KeyEvent event)
+{
+    const MenuRange *range = menu->editing->range;
+    void *context = menu->editing->context;
+    Navigation navigation = navigation_from_key(event);
+    switch (navigation.intent) {
+    case NAVIGATION_PREVIOUS:
+    case NAVIGATION_NEXT:
+        range->set(context, stepped(range, range->current(context),
+                                    navigation.intent == NAVIGATION_NEXT ? 1 : -1));
+        return screen_action_none();
+    case NAVIGATION_SELECT:
+        range->commit(context);
+        menu->editing = NULL;
+        return screen_action_none();
+    case NAVIGATION_BACK:
+    case NAVIGATION_HOME:
+        range->set(context, menu->original);
+        menu->editing = NULL;
+        return screen_action_none();
+    default:
+        return screen_action_none();
+    }
 }
 
 static bool panel_below(const MenuScreen *menu)
@@ -82,6 +145,9 @@ static void fit_list(MenuScreen *menu)
 static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
 {
     MenuScreen *menu = context;
+    if (menu->editing != NULL) {
+        return edit_key(menu, event);
+    }
     fit_list(menu);
     ListSelection selection = {.select = select_item, .hold = NULL, .context = menu};
     return list_navigation_handle(&menu->list, event, now_ms, selection);

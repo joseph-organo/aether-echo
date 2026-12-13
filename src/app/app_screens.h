@@ -25,10 +25,11 @@
 #include "ui/toast.h"
 
 enum {
-    HOME_ITEM_COUNT = 6,
+    HOME_ITEM_COUNT = 5,
     SHELF_COUNT = 2,
-    MUSIC_ITEM_COUNT = 8,
-    DIAGNOSTICS_ITEM_COUNT = 16,
+    MUSIC_ITEM_COUNT = 6,
+    DIAGNOSTICS_TOP_COUNT = 4,
+    DIAGNOSTICS_GROUP_COUNT = 5,
     START_PATH_CAPACITY = 2
 };
 
@@ -67,13 +68,15 @@ typedef struct AppScreens {
     MenuScreen music;
     SettingsScreens settings;
     MenuScreen diagnostics;
+    MenuScreen hardware;
+    MenuScreen boot_logs;
+    MenuScreen debug;
     MessageScreen no_library;
     BrowsePool browse;
     NowPlayingScreen now_playing;
     UpNextScreen up_next;
     CoverFlowScreen cover_flow;
     BrowseEntry browse_entries[MUSIC_ITEM_COUNT];
-    BrowseEntry folders_entry;
     BrowseEntry shelf_entries[SHELF_COUNT];
     TestPatternScreen test_pattern;
     BluetoothScreen bluetooth;
@@ -84,7 +87,10 @@ typedef struct AppScreens {
     MenuItem home_items[HOME_ITEM_COUNT];
     HomeArt home_art;
     MenuItem music_items[MUSIC_ITEM_COUNT];
-    MenuItem diagnostics_items[DIAGNOSTICS_ITEM_COUNT];
+    MenuItem diagnostics_items[DIAGNOSTICS_TOP_COUNT];
+    MenuItem hardware_items[DIAGNOSTICS_GROUP_COUNT];
+    MenuItem boot_log_items[DIAGNOSTICS_GROUP_COUNT];
+    MenuItem debug_items[DIAGNOSTICS_GROUP_COUNT];
 } AppScreens;
 
 typedef struct AppScreensContext {

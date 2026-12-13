@@ -8,18 +8,17 @@
 #include "screens/bluetooth_screen.h"
 #include "screens/equalizer_screen.h"
 #include "settings_store.h"
-#include "ui/choice_screen.h"
 #include "ui/menu_screen.h"
 #include "ui/theme.h"
 #include "ui/toast.h"
 
 enum {
-    SETTINGS_CHOICE_COUNT = 15,
-    SETTINGS_BLUETOOTH_ITEM = 2,
-    SETTINGS_EQUALIZER_ITEM = 3,
-    SETTINGS_RESCAN_ITEM = 14,
-    SETTINGS_DIAGNOSTICS_ITEM = SETTINGS_CHOICE_COUNT + 3,
-    SETTINGS_ITEM_COUNT = SETTINGS_CHOICE_COUNT + 4
+    SETTINGS_CHOICE_COUNT = 14,
+    SETTINGS_RANGE_COUNT = 3,
+    SETTINGS_TOP_COUNT = 5,
+    SETTINGS_PLAYBACK_COUNT = 4,
+    SETTINGS_AUDIO_COUNT = 5,
+    SETTINGS_DISPLAY_COUNT = 7
 };
 
 typedef struct SettingsContext {
@@ -31,7 +30,6 @@ typedef struct SettingsContext {
     BluetoothScreen *bluetooth;
     EqualizerScreen *equalizer;
     Screen *diagnostics;
-    int sleep_option;
 } SettingsContext;
 
 typedef struct SettingChoice {
@@ -42,6 +40,7 @@ typedef struct SettingChoice {
     int (*current)(const void *context);
     void (*choose)(void *context, int index);
     const char *(*describe)(int current);
+    void (*preview)(void *context, int index);
 } SettingChoice;
 
 typedef struct SettingsScreens SettingsScreens;
@@ -53,11 +52,17 @@ typedef struct SettingsEntry {
 
 struct SettingsScreens {
     SettingsContext context;
-    const Theme *theme;
     MenuScreen menu;
-    ChoiceScreen choice;
+    MenuScreen playback;
+    MenuScreen audio;
+    MenuScreen display;
     SettingsEntry entries[SETTINGS_CHOICE_COUNT];
-    MenuItem items[SETTINGS_ITEM_COUNT];
+    MenuRange ranges[SETTINGS_RANGE_COUNT];
+    int range_count;
+    MenuItem items[SETTINGS_TOP_COUNT];
+    MenuItem playback_items[SETTINGS_PLAYBACK_COUNT];
+    MenuItem audio_items[SETTINGS_AUDIO_COUNT];
+    MenuItem display_items[SETTINGS_DISPLAY_COUNT];
 };
 
 Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,

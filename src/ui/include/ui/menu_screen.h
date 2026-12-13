@@ -7,12 +7,20 @@
 #include "ui/screen.h"
 #include "ui/theme.h"
 
+typedef struct MenuRange {
+    int count;
+    int (*current)(const void *context);
+    void (*set)(void *context, int index);
+    void (*commit)(void *context);
+} MenuRange;
+
 typedef struct MenuItem {
     const char *label;
     ScreenAction (*select)(void *context);
     void *context;
     const char *(*value)(const void *context);
     bool opens;
+    const MenuRange *range;
     bool (*shown)(const void *context);
     const void *shown_context;
 } MenuItem;
@@ -39,6 +47,8 @@ typedef struct MenuScreen {
     ListModel model;
     ListView list;
     uint32_t now_ms;
+    const MenuItem *editing;
+    int original;
 } MenuScreen;
 
 Screen *menu_screen_init(MenuScreen *menu, MenuConfig config);

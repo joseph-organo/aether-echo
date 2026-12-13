@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
+#include <string.h>
 
 #include "asset_pack_fixture.h"
 #include "check.h"
@@ -54,6 +55,109 @@ static void next(Screen *screen, int times)
     for (int step = 0; step < times; step++) {
         press(screen, KEY_VOLUME_UP, KEY_GESTURE_PRESS);
     }
+}
+
+static int level;
+static int committed_level;
+
+static int range_current(const void *context)
+{
+    (void)context;
+    return level;
+}
+
+static void range_set(void *context, int index)
+{
+    (void)context;
+    level = index;
+}
+
+static void range_commit(void *context)
+{
+    (void)context;
+    committed_level = level;
+}
+
+static const char *range_value(const void *context)
+{
+    static const char *const NAMES[] = {"0", "1", "2", "3", "4"};
+    (void)context;
+    return NAMES[level];
+}
+
+static const MenuRange RANGE = {
+    .count = 5, .current = range_current, .set = range_set, .commit = range_commit};
+
+static const MenuItem RANGE_ITEMS[] = {
+    {.label = "Level", .value = range_value, .range = &RANGE},
+    {.label = "Other"},
+};
+
+static Screen *open_range_menu(int start)
+{
+    level = start;
+    committed_level = start;
+    MenuConfig config = {
+        .title = "Range", .items = RANGE_ITEMS, .item_count = 2, .theme = &TEST_THEME};
+    Screen *screen = menu_screen_init(&menu, config);
+    screen->enter(screen->context, 0);
+    return screen;
+}
+
+static const char *shown_value(void)
+{
+    return menu.model.detail(menu.model.context, 0);
+}
+
+static void selecting_a_range_starts_editing_and_brackets_its_value(void)
+{
+    Screen *screen = open_range_menu(2);
+    CHECK_EQUAL(0, strcmp("2", shown_value()));
+    press(screen, KEY_PLAY, KEY_GESTURE_PRESS);
+    CHECK_EQUAL(0, strcmp("< 2 >", shown_value()));
+}
+
+static void the_volume_keys_change_the_value_live_and_stop_at_the_ends(void)
+{
+    Screen *screen = open_range_menu(3);
+    press(screen, KEY_PLAY, KEY_GESTURE_PRESS);
+    press(screen, KEY_VOLUME_UP, KEY_GESTURE_PRESS);
+    CHECK_EQUAL(4, level);
+    press(screen, KEY_VOLUME_UP, KEY_GESTURE_REPEAT);
+    CHECK_EQUAL(4, level);
+    for (int step = 0; step < 6; step++) {
+        press(screen, KEY_VOLUME_DOWN, KEY_GESTURE_PRESS);
+    }
+    CHECK_EQUAL(0, level);
+    CHECK_EQUAL(3, committed_level);
+}
+
+static void selecting_again_commits_and_returns_to_the_list(void)
+{
+    Screen *screen = open_range_menu(1);
+    press(screen, KEY_PLAY, KEY_GESTURE_PRESS);
+    press(screen, KEY_VOLUME_UP, KEY_GESTURE_PRESS);
+    ScreenAction done = press(screen, KEY_PLAY, KEY_GESTURE_PRESS);
+    CHECK_EQUAL(SCREEN_ACTION_NONE, done.type);
+    CHECK_EQUAL(2, committed_level);
+    CHECK_EQUAL(0, strcmp("2", shown_value()));
+    press(screen, KEY_VOLUME_UP, KEY_GESTURE_PRESS);
+    CHECK_EQUAL(2, level);
+    CHECK_EQUAL(1, menu.list.selected);
+}
+
+static void back_cancels_the_edit_and_restores_the_value(void)
+{
+    Screen *screen = open_range_menu(1);
+    press(screen, KEY_PLAY, KEY_GESTURE_PRESS);
+    press(screen, KEY_VOLUME_UP, KEY_GESTURE_PRESS);
+    press(screen, KEY_VOLUME_UP, KEY_GESTURE_PRESS);
+    CHECK_EQUAL(3, level);
+    ScreenAction cancelled = press(screen, KEY_BACK, KEY_GESTURE_PRESS);
+    CHECK_EQUAL(SCREEN_ACTION_NONE, cancelled.type);
+    CHECK_EQUAL(1, level);
+    CHECK_EQUAL(1, committed_level);
+    CHECK_EQUAL(SCREEN_ACTION_POP, press(screen, KEY_BACK, KEY_GESTURE_PRESS).type);
 }
 
 static void the_menu_title_is_the_screen_title(void)
@@ -227,6 +331,10 @@ int main(void)
 {
     static const TestCase cases[] = {
         TEST_CASE(the_menu_title_is_the_screen_title),
+        TEST_CASE(selecting_a_range_starts_editing_and_brackets_its_value),
+        TEST_CASE(the_volume_keys_change_the_value_live_and_stop_at_the_ends),
+        TEST_CASE(selecting_again_commits_and_returns_to_the_list),
+        TEST_CASE(back_cancels_the_edit_and_restores_the_value),
         TEST_CASE(items_that_open_a_screen_show_a_chevron),
         TEST_CASE(a_hidden_item_is_skipped),
         TEST_CASE(a_side_panel_takes_the_right_of_the_content),
