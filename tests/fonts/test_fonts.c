@@ -6,7 +6,6 @@
 static const Font *const ALL_FONTS[] = {
     &FONT_ROBOTO_REGULAR_12,
     &FONT_ROBOTO_REGULAR_16,
-    &FONT_ROBOTO_MEDIUM_16,
 };
 
 enum {

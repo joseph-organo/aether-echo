@@ -8,7 +8,6 @@
 static const Font *const ALL_FONTS[] = {
     &FONT_ROBOTO_REGULAR_12,
     &FONT_ROBOTO_REGULAR_16,
-    &FONT_ROBOTO_MEDIUM_16,
 };
 
 enum {
@@ -38,8 +37,6 @@ static void each_font_has_its_own_accents(void)
     int regular_width = regular != NULL ? regular->width : -1;
     const Glyph *small = font_find_glyph(&FONT_ROBOTO_REGULAR_12, 0xE9);
     CHECK(small != NULL && small->width < regular_width);
-    const Glyph *bold = font_find_glyph(&FONT_ROBOTO_MEDIUM_16, 0xE9);
-    CHECK(bold != NULL && bold->codepoint == 0xE9);
     CHECK(regular_advance > 0);
 }
 

@@ -26,7 +26,7 @@ const Theme DEFAULT_THEME = {
         },
     .fonts =
         {
-            .title = &FONT_ROBOTO_MEDIUM_16,
+            .title = &FONT_ROBOTO_REGULAR_16,
             .body = &FONT_ROBOTO_REGULAR_16,
             .small = &FONT_ROBOTO_REGULAR_12,
         },
