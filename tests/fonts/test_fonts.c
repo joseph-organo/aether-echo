@@ -42,6 +42,14 @@ static void every_font_sends_accents_to_a_pack(void)
     }
 }
 
+static void the_large_font_keeps_only_its_fallback_and_reads_the_rest_from_a_pack(void)
+{
+    CHECK_EQUAL(1, FONT_ROBOTO_REGULAR_20.glyph_count);
+    CHECK_EQUAL('?', FONT_ROBOTO_REGULAR_20.glyphs[0].codepoint);
+    CHECK(FONT_ROBOTO_REGULAR_20.pack_faces[0] != 0);
+    CHECK_EQUAL(FONT_ROBOTO_REGULAR_16.pack_faces[1], FONT_ROBOTO_REGULAR_20.pack_faces[1]);
+}
+
 static void glyphs_are_sorted_by_codepoint(void)
 {
     for (size_t font = 0; font < FONT_COUNT; font++) {
@@ -70,6 +78,7 @@ int main(void)
         TEST_CASE(every_font_covers_printable_ascii),
         TEST_CASE(every_font_builds_in_its_punctuation),
         TEST_CASE(every_font_sends_accents_to_a_pack),
+        TEST_CASE(the_large_font_keeps_only_its_fallback_and_reads_the_rest_from_a_pack),
         TEST_CASE(glyphs_are_sorted_by_codepoint),
         TEST_CASE(glyph_bitmaps_stay_inside_the_font_bitmap),
     };

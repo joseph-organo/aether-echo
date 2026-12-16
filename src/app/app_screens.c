@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 #include "core/i18n.h"
+#include "default_theme.h"
 #include "diagnostics_values.h"
 #include "hal/power.h"
 #include "hal/system.h"
@@ -185,10 +186,11 @@ static void build_home(AppScreens *screens, AppScreensContext context)
     screens->home_items[4] =
         app_screens_open_item(i18n_text(STR_MENU_SETTINGS), &screens->settings.menu.screen);
     home_art_init(&screens->home_art, context.covers, context.store, context.player, theme);
+    screens->home_theme = default_menu_theme(theme);
     MenuConfig home = {.title = "AETHER",
                        .items = screens->home_items,
                        .item_count = HOME_ITEM_COUNT,
-                       .theme = theme,
+                       .theme = &screens->home_theme,
                        .panel = {.width = HOME_ART_WIDTH,
                                  .min_height = HOME_ART_MIN_HEIGHT,
                                  .update = home_art_update,

@@ -40,7 +40,6 @@
 #include "ui/logo.h"
 #include "ui/message_screen.h"
 #include "ui/screen_stack.h"
-#include "ui/slide.h"
 #include "ui/status_bar.h"
 #include "ui/toast.h"
 
@@ -119,8 +118,6 @@ typedef struct AppState {
     FrameDiff frame_diff;
     Fade splash;
     Fade goodbye;
-    Slide slide;
-    Screen *leaving;
     bool saying_goodbye;
     uint32_t now_ms;
     AppOptions options;
@@ -149,12 +146,6 @@ static Screen *top_screen(void)
 static const Theme *current_theme(void)
 {
     return app.theme.metrics.screen_width > 0 ? &app.theme : &DEFAULT_THEME;
-}
-
-static Rect whole_screen(void)
-{
-    const ThemeMetrics *metrics = &current_theme()->metrics;
-    return (Rect){0, 0, metrics->screen_width, metrics->screen_height};
 }
 
 static HalDisplayRotation rotation_for(Orientation orientation)
@@ -357,31 +348,14 @@ static ScreenAction now_playing_action(void)
                : screen_action_push(&app.screens.now_playing.screen);
 }
 
-static void start_slide(Screen *leaving, int depth_before, uint32_t now_ms)
-{
-    if (top_screen() == leaving) {
-        return;
-    }
-    bool deeper = screen_stack_depth(&app.stack) > depth_before;
-    app.leaving = leaving;
-    slide_start(&app.slide, now_ms, deeper ? SLIDE_FORWARD : SLIDE_BACK);
-}
-
-static bool slide_running(void)
-{
-    return app.slide.active && !slide_finished(&app.slide, app.now_ms);
-}
-
 static void dispatch_to_screen(KeyEvent event, uint32_t now_ms)
 {
     Screen *screen = top_screen();
-    int depth_before = screen_stack_depth(&app.stack);
     ScreenAction action = opens_now_playing(event)
                               ? now_playing_action()
                               : screen->handle_key(screen->context, event, now_ms);
     if (screen_stack_apply(&app.stack, action, now_ms)) {
         use_screen_key_behaviors();
-        start_slide(screen, depth_before, now_ms);
     }
 }
 
@@ -521,29 +495,6 @@ static bool draw_running_fade(Canvas *canvas)
     return false;
 }
 
-static void draw_shifted(Screen *screen, Canvas *canvas, int x, Rect area)
-{
-    Canvas shifted = canvas_shifted(canvas, x, area);
-    if (!rect_is_empty(shifted.clip)) {
-        screen->draw(screen->context, &shifted);
-    }
-}
-
-static void draw_slide(Canvas *canvas, Screen *arriving)
-{
-    const Theme *theme = current_theme();
-    Screen *leaving = app.leaving;
-    bool whole = arriving->full_screen || leaving->full_screen;
-    Rect area = whole ? whole_screen() : theme_content_area(theme);
-    int width = theme->metrics.screen_width;
-    draw_shifted(leaving, canvas, slide_leaving_x(&app.slide, app.now_ms, width), area);
-    draw_shifted(arriving, canvas, slide_arriving_x(&app.slide, app.now_ms, width), area);
-    if (!whole) {
-        bool arrived = slide_shows_arriving_title(&app.slide, app.now_ms);
-        header_draw(canvas, theme, arrived ? arriving->title : leaving->title);
-    }
-}
-
 static void draw_frame(void *context, Canvas *canvas)
 {
     const AppState *state = context;
@@ -551,11 +502,7 @@ static void draw_frame(void *context, Canvas *canvas)
         return;
     }
     Screen *screen = screen_stack_top(&state->stack);
-    if (slide_running()) {
-        draw_slide(canvas, screen);
-    } else {
-        screen->draw(screen->context, canvas);
-    }
+    screen->draw(screen->context, canvas);
     if (!screen->full_screen) {
         status_bar_draw(canvas, current_theme(), state->status_bar);
     }
@@ -649,7 +596,7 @@ static void render_frame(void)
     app.send_us = 0;
     app.frame_changed = false;
     app.status_bar = current_status_bar();
-    bool screen_paints = top_screen()->paints_every_pixel && !fade_running() && !slide_running();
+    bool screen_paints = top_screen()->paints_every_pixel && !fade_running();
     render((FrameDrawer){.draw = draw_frame, .context = &app}, screen_paints);
     uint32_t render_us = hal_clock_microseconds() - started_us;
     frame_stats_record(&app.send_stats, app.send_us);
@@ -661,8 +608,8 @@ static void render_frame(void)
 
 static bool frame_needed(uint32_t now_ms)
 {
-    bool busy = app.key_activity || app.options.show_frame_time || app.light_after_frame ||
-                fade_running() || slide_running();
+    bool busy =
+        app.key_activity || app.options.show_frame_time || app.light_after_frame || fade_running();
     return busy || !app.frame_stable || deadline_reached(now_ms, app.idle_render_ms);
 }
 

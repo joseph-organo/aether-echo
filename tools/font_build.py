@@ -84,6 +84,7 @@ def pack_face_numbers(assets_directory):
 
 
 def build_font(spec, ranges, assets_directory):
+    ranges = spec.get("character_ranges", ranges)
     path = assets_directory / spec["file"]
     font = load_font(path, spec["size"])
     ascent, descent = font.getmetrics()

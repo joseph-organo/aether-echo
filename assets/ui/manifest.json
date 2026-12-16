@@ -1,6 +1,7 @@
 {
   "assets": [
     {"name": "logo", "file": "logo.png", "kind": "color", "height": 150, "crop": true},
+    {"name": "logo_small", "file": "logo.png", "kind": "color", "height": 100, "crop": true},
     {"name": "play", "file": "icons/play.png", "kind": "alpha", "height": 80},
     {"name": "pause", "file": "icons/pause.png", "kind": "alpha", "height": 80},
     {"name": "forward", "file": "icons/forward.png", "kind": "alpha", "height": 80},
@@ -13,6 +14,7 @@
     {"name": "bolt_tiny", "file": "icons/bolt.png", "kind": "alpha", "height": 8, "crop": true},
     {"name": "repeat_small", "file": "icons/repeat.png", "kind": "alpha", "height": 15},
     {"name": "shuffle_small", "file": "icons/shuffle.png", "kind": "alpha", "height": 15},
-    {"name": "chevron", "file": "icons/chevron.png", "kind": "alpha", "height": 15}
+    {"name": "chevron", "file": "icons/chevron.png", "kind": "alpha", "height": 15},
+    {"name": "chevron_large", "file": "icons/chevron.png", "kind": "alpha", "height": 18}
   ]
 }

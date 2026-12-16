@@ -19,7 +19,6 @@
 #include "settings/settings.h"
 #include "settings_store.h"
 #include "ui/asset_ids.h"
-#include "ui/slide.h"
 #include "ui/status_bar.h"
 #include "ui/toast.h"
 
@@ -70,8 +69,6 @@ enum {
     GOODBYE_MS = 1000,
     SPLASH_FADE_MS = 300,
     SPLASH_MS = 1150,
-    CHEVRON_PROBE_COLUMN = 9,
-    CHEVRON_PROBE_ROW = 7,
     HALF_BATTERY = 50
 };
 
@@ -370,10 +367,8 @@ static void album_rows_show_a_chevron_and_track_rows_do_not(void)
 {
     start_app_with_library();
     open_music_entry(MUSIC_ALBUMS_INDEX);
-    wait_ms(SLIDE_DURATION_MS);
     CHECK(row_shows_a_chevron(1));
     tap(KEY_PLAY);
-    wait_ms(SLIDE_DURATION_MS);
     CHECK(!row_shows_a_chevron(1));
 }
 
@@ -481,6 +476,22 @@ static void home_art_shows_a_library_cover_when_idle(void)
     CHECK_EQUAL(RED_COVER, home_art_probe());
 }
 
+enum {
+    COVER_PANEL_WIDTH = 174,
+    COVER_PANEL_MARGIN = 12,
+    COVER_TOP = 48
+};
+
+static void home_art_rounds_the_corners_of_the_cover(void)
+{
+    start_app_with_library();
+    step();
+    step();
+    CHECK_EQUAL(RED_COVER, home_art_probe());
+    CHECK(fake_hal_pixel(HAL_DISPLAY_WIDTH - COVER_PANEL_WIDTH + COVER_PANEL_MARGIN, COVER_TOP) !=
+          RED_COVER);
+}
+
 static void home_art_moves_on_and_skips_albums_without_a_cover(void)
 {
     start_app_with_library();
@@ -495,7 +506,6 @@ static void home_art_keeps_the_playing_album(void)
     start_app_with_library();
     play_first_album_track();
     hold_back();
-    wait_ms(SLIDE_DURATION_MS);
     for (int cycle = 0; cycle < 3; cycle++) {
         wait_ms(HOME_ART_CYCLE_MS);
     }
@@ -745,42 +755,6 @@ static void the_rocker_stays_turned_around_after_a_restart(void)
     tap(KEY_VOLUME_DOWN);
     tap(KEY_PLAY);
     CHECK(title_is("Settings"));
-}
-
-static uint16_t chevron_probe(void)
-{
-    int row_top = DEFAULT_THEME.metrics.header_height + DEFAULT_THEME.metrics.row_height;
-    int x = HAL_DISPLAY_WIDTH - DEFAULT_THEME.metrics.padding - 15 + CHEVRON_PROBE_COLUMN;
-    int y = row_top + (DEFAULT_THEME.metrics.row_height - 15) / 2 + CHEVRON_PROBE_ROW;
-    return fake_hal_pixel(x, y);
-}
-
-static void a_new_screen_slides_in_from_the_right(void)
-{
-    start_app();
-    step();
-    move_down(HOME_SETTINGS_INDEX);
-    tap(KEY_PLAY);
-    CHECK(title_is("Settings"));
-    CHECK(chevron_probe() != DEFAULT_THEME.colors.chevron);
-    wait_ms(SLIDE_DURATION_MS / 2);
-    CHECK(chevron_probe() != DEFAULT_THEME.colors.chevron);
-    wait_ms(SLIDE_DURATION_MS / 2);
-    CHECK_EQUAL(DEFAULT_THEME.colors.chevron, chevron_probe());
-}
-
-static void going_back_slides_the_screen_out_to_the_right(void)
-{
-    start_app();
-    step();
-    move_down(HOME_SETTINGS_INDEX);
-    tap(KEY_PLAY);
-    wait_ms(SLIDE_DURATION_MS);
-    tap(KEY_BACK);
-    CHECK(title_is("AETHER"));
-    CHECK_EQUAL(DEFAULT_THEME.colors.chevron, chevron_probe());
-    wait_ms(SLIDE_DURATION_MS);
-    CHECK(chevron_probe() != DEFAULT_THEME.colors.chevron);
 }
 
 static void waking_draws_a_frame_before_the_backlight_comes_on(void)
@@ -1672,7 +1646,6 @@ static void now_playing_shows_the_album_cover(void)
 {
     start_app_with_library();
     play_first_album_track();
-    wait_ms(SLIDE_DURATION_MS);
     step();
     CHECK_EQUAL(0xF800, cover_probe());
 }
@@ -1684,7 +1657,6 @@ static void now_playing_without_a_cover_keeps_the_text_layout(void)
     move_down(1);
     tap(KEY_PLAY);
     tap(KEY_PLAY);
-    wait_ms(SLIDE_DURATION_MS);
     step();
     CHECK(title_is("Now Playing"));
     CHECK_EQUAL(DEFAULT_THEME.colors.background, cover_probe());
@@ -1962,6 +1934,7 @@ int main(void)
         TEST_CASE(the_home_menu_shows_now_playing_after_music_once_a_track_is_loaded),
         TEST_CASE(the_home_menu_hides_now_playing_with_nothing_loaded),
         TEST_CASE(home_art_shows_a_library_cover_when_idle),
+        TEST_CASE(home_art_rounds_the_corners_of_the_cover),
         TEST_CASE(home_art_moves_on_and_skips_albums_without_a_cover),
         TEST_CASE(home_art_keeps_the_playing_album),
         TEST_CASE(settings_toggle_shuffle_and_repeat),
@@ -1980,8 +1953,6 @@ int main(void)
         TEST_CASE(the_chosen_language_is_loaded_when_the_app_starts_again),
         TEST_CASE(english_is_requested_before_the_saved_language_is_known),
         TEST_CASE(choosing_landscape_again_turns_the_screen_back),
-        TEST_CASE(a_new_screen_slides_in_from_the_right),
-        TEST_CASE(going_back_slides_the_screen_out_to_the_right),
         TEST_CASE(waking_draws_a_frame_before_the_backlight_comes_on),
         TEST_CASE(the_clock_never_changes_with_the_screen_while_audio_is_up),
         TEST_CASE(with_the_screen_off_the_cpu_drops_to_96_mhz_once_audio_is_down),

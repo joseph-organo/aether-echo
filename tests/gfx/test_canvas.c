@@ -31,6 +31,31 @@ static int count_pixels_of(Color color)
     return count;
 }
 
+static void round_corners_paints_the_corners_and_keeps_the_middle(void)
+{
+    static Color square[20 * 20];
+    Canvas canvas = canvas_make(square, (Rect){0, 0, 20, 20});
+    canvas_clear(&canvas, PAINT);
+    canvas_round_corners(&canvas, (Rect){0, 0, 20, 20}, 8, BACKGROUND);
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 0, 0));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 19, 0));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 0, 19));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 19, 19));
+    CHECK_EQUAL(PAINT, canvas_pixel_at(&canvas, 10, 0));
+    CHECK_EQUAL(PAINT, canvas_pixel_at(&canvas, 0, 10));
+    CHECK_EQUAL(PAINT, canvas_pixel_at(&canvas, 10, 10));
+}
+
+static void round_corners_without_a_radius_change_nothing(void)
+{
+    static Color square[20 * 20];
+    Canvas canvas = canvas_make(square, (Rect){0, 0, 20, 20});
+    canvas_clear(&canvas, PAINT);
+    canvas_round_corners(&canvas, (Rect){0, 0, 20, 20}, 0, BACKGROUND);
+    CHECK_EQUAL(PAINT, canvas_pixel_at(&canvas, 0, 0));
+    CHECK_EQUAL(PAINT, canvas_pixel_at(&canvas, 19, 19));
+}
+
 static void clear_paints_every_pixel(void)
 {
     Canvas canvas = make_strip_canvas();
@@ -92,35 +117,6 @@ static void clipping_can_only_shrink_the_drawable_area(void)
     Canvas widened = canvas_clipped(&narrow, (Rect){0, 0, 100, 100});
     canvas_clear(&widened, PAINT);
     CHECK_EQUAL(3, count_pixels_of(PAINT));
-}
-
-static void a_shifted_canvas_moves_what_is_drawn_sideways(void)
-{
-    Canvas canvas = make_strip_canvas();
-    Canvas shifted = canvas_shifted(&canvas, 2, (Rect){0, 0, 100, 100});
-    canvas_fill_rect(&shifted, (Rect){0, 10, 1, 1}, PAINT);
-    CHECK_EQUAL(1, count_pixels_of(PAINT));
-    CHECK_EQUAL(PAINT, canvas_pixel_at(&canvas, 2, 10));
-}
-
-static void a_shifted_canvas_only_paints_its_own_area(void)
-{
-    Canvas canvas = make_strip_canvas();
-    Canvas shifted = canvas_shifted(&canvas, 1, (Rect){0, 11, 1, 5});
-    canvas_clear(&shifted, PAINT);
-    CHECK_EQUAL(2, count_pixels_of(PAINT));
-    CHECK_EQUAL(PAINT, canvas_pixel_at(&canvas, 1, 11));
-    CHECK_EQUAL(PAINT, canvas_pixel_at(&canvas, 1, 12));
-}
-
-static void a_canvas_shifted_back_keeps_the_original_clip(void)
-{
-    Canvas canvas = make_strip_canvas();
-    Canvas narrow = canvas_clipped(&canvas, (Rect){0, 10, 2, 3});
-    Canvas shifted = canvas_shifted(&narrow, -1, (Rect){0, 0, 100, 100});
-    canvas_clear(&shifted, PAINT);
-    CHECK_EQUAL(6, count_pixels_of(PAINT));
-    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 2, 10));
 }
 
 static void a_gradient_runs_from_its_top_color_to_its_bottom_color(void)
@@ -253,6 +249,8 @@ int main(void)
         TEST_CASE(fill_rect_uses_screen_coordinates),
         TEST_CASE(fill_rect_is_clipped_to_the_canvas),
         TEST_CASE(fill_rect_outside_the_canvas_changes_nothing),
+        TEST_CASE(round_corners_paints_the_corners_and_keeps_the_middle),
+        TEST_CASE(round_corners_without_a_radius_change_nothing),
         TEST_CASE(a_round_rect_without_a_radius_is_a_plain_rect),
         TEST_CASE(a_round_rect_cuts_its_corners_and_keeps_its_edges_and_middle),
         TEST_CASE(round_rect_corners_are_smoothed_and_mirrored),
@@ -262,9 +260,6 @@ int main(void)
         TEST_CASE(pixels_outside_the_canvas_read_as_black),
         TEST_CASE(a_clipped_canvas_only_paints_inside_its_clip),
         TEST_CASE(clipping_can_only_shrink_the_drawable_area),
-        TEST_CASE(a_shifted_canvas_moves_what_is_drawn_sideways),
-        TEST_CASE(a_shifted_canvas_only_paints_its_own_area),
-        TEST_CASE(a_canvas_shifted_back_keeps_the_original_clip),
         TEST_CASE(a_gradient_runs_from_its_top_color_to_its_bottom_color),
         TEST_CASE(a_gradient_keeps_its_colors_when_clipped),
         TEST_CASE(blending_a_pixel_mixes_with_what_is_there),

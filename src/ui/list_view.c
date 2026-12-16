@@ -15,7 +15,8 @@ enum {
     SECTION_HEIGHT_SHARE = 2,
     SECTION_SHARE_PARTS_HIGH = 3,
     SECTION_WIDTH_SHARE = 4,
-    SECTION_SHARE_PARTS_WIDE = 7
+    SECTION_SHARE_PARTS_WIDE = 7,
+    LARGE_TEXT_ASCENT = 20
 };
 
 static const char SECTION_LABELS[][2] = {"#", "A", "B", "C", "D", "E", "F", "G", "H", "I",
@@ -213,9 +214,11 @@ static Row draw_chevron(const ListView *view, Canvas *canvas, Row row)
     Color color = row.selected ? view->theme->colors.selection_text : view->theme->colors.chevron;
     int width = 0;
     int height;
-    asset_pack_size(ASSET_CHEVRON, &width, &height);
+    uint32_t asset =
+        view->theme->fonts.body->ascent >= LARGE_TEXT_ASCENT ? ASSET_CHEVRON_LARGE : ASSET_CHEVRON;
+    asset_pack_size(asset, &width, &height);
     Rect area = {row.text.x + row.text.width - width, row.text.y, width, row.text.height};
-    icon_draw(canvas, ASSET_CHEVRON, area, color);
+    icon_draw(canvas, asset, area, color);
     row.text.width -= width + view->theme->metrics.detail_gap;
     return row;
 }

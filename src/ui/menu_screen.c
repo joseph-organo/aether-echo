@@ -190,8 +190,14 @@ static void draw(void *context, Canvas *canvas)
         panel->draw(panel->context, canvas, below);
         return;
     }
-    Rect list = {content.x, content.y, content.width - panel->width, content.height};
-    Rect side = {list.x + list.width, content.y, panel->width, content.height};
+    Rect column = {content.x, content.y, content.width - panel->width, content.height};
+    Rect side = {column.x + column.width, content.y, panel->width, content.height};
+    int height = menu->config.item_count * theme->metrics.row_height;
+    Rect list = column;
+    if (height < column.height) {
+        canvas_fill_rect(canvas, column, theme->colors.background);
+        list = (Rect){column.x, column.y + (column.height - height) / 2, column.width, height};
+    }
     list_view_draw(&menu->list, canvas, list, menu->now_ms);
     panel->draw(panel->context, canvas, side);
 }

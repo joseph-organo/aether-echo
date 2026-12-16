@@ -51,6 +51,18 @@ enum {
     PORTRAIT_TITLE_HEIGHT = 24
 };
 
+enum {
+    MENU_ROW_HEIGHT = 30
+};
+
+Theme default_menu_theme(const Theme *base)
+{
+    Theme theme = *base;
+    theme.fonts.body = &FONT_ROBOTO_REGULAR_20;
+    theme.metrics.row_height = MENU_ROW_HEIGHT;
+    return theme;
+}
+
 Theme default_theme_for(bool portrait)
 {
     Theme theme = DEFAULT_THEME;

@@ -25,15 +25,6 @@ Canvas canvas_clipped(const Canvas *canvas, Rect area)
     return clipped;
 }
 
-Canvas canvas_shifted(const Canvas *canvas, int dx, Rect area)
-{
-    Canvas shifted = *canvas;
-    shifted.bounds.x -= dx;
-    shifted.clip.x -= dx;
-    shifted.clip = rect_intersection(shifted.clip, area);
-    return shifted;
-}
-
 void canvas_clear(Canvas *canvas, Color color)
 {
     canvas_fill_rect(canvas, canvas->clip, color);
@@ -101,6 +92,28 @@ void canvas_fill_round_rect(Canvas *canvas, Rect area, int radius, Color color)
         canvas_blend_pixel(canvas, (Point){right, top}, color, alpha);
         canvas_blend_pixel(canvas, (Point){area.x + first, bottom}, color, alpha);
         canvas_blend_pixel(canvas, (Point){right, bottom}, color, alpha);
+    }
+}
+
+void canvas_round_corners(Canvas *canvas, Rect area, int radius, Color background)
+{
+    int limit = (area.width < area.height ? area.width : area.height) / 2;
+    radius = radius > limit ? limit : (radius < 0 ? 0 : radius);
+    for (int row = 0; row < radius; row++) {
+        int edge = corner_edge(radius, row);
+        int first = edge / 16;
+        int covered = 16 * (first + 1) - edge;
+        uint8_t alpha = (uint8_t)(255 - (covered - covered / 16));
+        int top = area.y + row;
+        int bottom = area.y + area.height - 1 - row;
+        int right = area.x + area.width - 1 - first;
+        for (int side = 0; side < 2; side++) {
+            int y = side == 0 ? top : bottom;
+            canvas_fill_rect(canvas, (Rect){area.x, y, first, 1}, background);
+            canvas_fill_rect(canvas, (Rect){right + 1, y, first, 1}, background);
+            canvas_blend_pixel(canvas, (Point){area.x + first, y}, background, alpha);
+            canvas_blend_pixel(canvas, (Point){right, y}, background, alpha);
+        }
     }
 }
 

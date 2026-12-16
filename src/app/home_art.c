@@ -1,12 +1,8 @@
 #include "home_art.h"
 
+#include "gfx/asset_pack.h"
 #include "gfx/image.h"
-
-enum {
-    COVER_MARGIN_TOP = 8
-};
-
-static const Color PANEL_BACKGROUND = COLOR_RGB(8, 8, 10);
+#include "ui/asset_ids.h"
 
 void home_art_init(HomeArt *art, CoverCache *covers, const LibraryStore *store, Player *player,
                    const Theme *theme)
@@ -80,17 +76,34 @@ void home_art_update(void *context, uint32_t now_ms)
     cover_cache_load_full(art->covers, art->album);
 }
 
+static void draw_logo(Canvas *canvas, Rect area)
+{
+    int width = 0;
+    int height = 0;
+    if (asset_pack_size(ASSET_LOGO_SMALL, &width, &height)) {
+        Point origin = {area.x + (area.width - width) / 2, area.y + (area.height - height) / 2};
+        asset_pack_draw(canvas, ASSET_LOGO_SMALL, origin, 0, UINT8_MAX);
+    }
+}
+
 void home_art_draw(void *context, Canvas *canvas, Rect area)
 {
     const HomeArt *art = context;
-    bool below = theme_is_portrait(art->theme);
-    canvas_fill_rect(canvas, area, PANEL_BACKGROUND);
+    Color background = art->theme->colors.background;
+    canvas_fill_rect(canvas, area, background);
     Image cover;
-    if (!art->has_album || cover_cache_full(art->covers, art->album, &cover) != COVER_LOADED) {
+    CoverState state = COVER_MISSING;
+    if (art->has_album) {
+        state = cover_cache_full(art->covers, art->album, &cover);
+    }
+    if (state == COVER_MISSING) {
+        draw_logo(canvas, area);
+    }
+    if (state != COVER_LOADED) {
         return;
     }
-    int left = area.x + (area.width - COVER_FULL_SIZE) / 2;
-    int top = below ? area.y + (area.height - COVER_FULL_SIZE) / 2 : area.y + COVER_MARGIN_TOP;
-    Quad quad = {left, COVER_FULL_SIZE, top, COVER_FULL_SIZE, top, COVER_FULL_SIZE};
-    image_draw_quad(canvas, cover, quad);
+    int size = HOME_ART_COVER_SIZE;
+    Rect target = {area.x + (area.width - size) / 2, area.y + (area.height - size) / 2, size, size};
+    image_draw_smooth(canvas, cover, target, IMAGE_BRIGHTNESS_FULL);
+    canvas_round_corners(canvas, target, HOME_ART_CORNER_RADIUS, background);
 }

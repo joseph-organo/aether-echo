@@ -86,6 +86,7 @@ typedef struct AppScreens {
     Core1AccelOption core1_accel;
     MenuItem home_items[HOME_ITEM_COUNT];
     HomeArt home_art;
+    Theme home_theme;
     MenuItem music_items[MUSIC_ITEM_COUNT];
     MenuItem diagnostics_items[DIAGNOSTICS_TOP_COUNT];
     MenuItem hardware_items[DIAGNOSTICS_GROUP_COUNT];

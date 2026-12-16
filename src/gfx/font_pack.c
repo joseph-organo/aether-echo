@@ -33,6 +33,7 @@ static FontPackReader pack_reader;
 static PackState *state;
 static PackSlot *slots;
 static uint32_t slot_count;
+static uint32_t set_count;
 static uint32_t victim;
 
 static uint32_t le16(const uint8_t *bytes)
@@ -52,14 +53,11 @@ uint32_t font_pack_attach(FontPackReader reader, void *memory, size_t bytes)
     if (reader.read == NULL || memory == NULL || bytes < sizeof(PackState) + set_bytes) {
         return 0;
     }
-    uint32_t sets = 1;
-    while ((size_t)sets * 2 * set_bytes <= bytes - sizeof(PackState)) {
-        sets *= 2;
-    }
     pack_reader = reader;
     state = memory;
     slots = (PackSlot *)(state + 1);
-    slot_count = sets * FONT_PACK_WAYS;
+    set_count = (uint32_t)((bytes - sizeof(PackState)) / set_bytes);
+    slot_count = set_count * FONT_PACK_WAYS;
     font_pack_forget();
     return slot_count;
 }
@@ -69,6 +67,7 @@ void font_pack_detach(void)
     state = NULL;
     slots = NULL;
     slot_count = 0;
+    set_count = 0;
 }
 
 void font_pack_forget(void)
@@ -195,7 +194,7 @@ static bool load_glyph(uint32_t index, uint32_t codepoint, PackSlot *slot)
 
 static uint32_t set_of(uint32_t key)
 {
-    return (key * 2654435761u >> 16) & (slot_count / FONT_PACK_WAYS - 1);
+    return (key * 2654435761u >> 16) % set_count;
 }
 
 const Glyph *font_pack_find(uint32_t face, uint32_t codepoint)

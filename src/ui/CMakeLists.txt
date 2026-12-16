@@ -2,7 +2,6 @@ add_library(echo_ui STATIC
     bars.c
     cover_flow.c
     fade.c
-    slide.c
     header.c
     icons.c
     label.c
