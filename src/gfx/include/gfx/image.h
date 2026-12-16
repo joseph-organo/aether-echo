@@ -19,6 +19,7 @@ typedef struct Quad {
     int left_height;
     int right_top;
     int right_height;
+    int radius;
 } Quad;
 
 typedef struct QuadLight {

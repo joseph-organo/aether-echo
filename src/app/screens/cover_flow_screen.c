@@ -14,10 +14,14 @@
 
 enum {
     NO_POSITION = -1,
-    DESIGN_HEIGHT = 170,
-    TITLE_TOP = 126,
-    ARTIST_TOP = 148,
-    LINE_HEIGHT = 20,
+    DESIGN_HEIGHT = 200,
+    CENTER_TOP = 5,
+    CENTER_SIZE = 134,
+    CORNER_RADIUS = 14,
+    SIDE_CORNER_RADIUS = 8,
+    TITLE_TOP = 145,
+    ARTIST_TOP = 167,
+    LINE_HEIGHT = 22,
     RANDOM_POSITION = 0,
     SHUFFLE_SIZE = 48,
     SHUFFLE_STROKE = 4,
@@ -37,15 +41,15 @@ static const CoverStackLayout STACK = {
 
 static const CoverFlowLayout LAYOUT = {
     .center_x = 160,
-    .center_top = 8,
-    .center_size = COVER_FULL_SIZE,
-    .side_offset = 86,
-    .side_spacing = 30,
-    .side_width = 46,
+    .center_top = CENTER_TOP,
+    .center_size = CENTER_SIZE,
+    .side_offset = 89,
+    .side_spacing = 46,
+    .side_width = 50,
     .side_near_height = 104,
-    .side_far_height = 78,
-    .side_near_light = 230,
-    .side_far_light = 140,
+    .side_far_height = 124,
+    .side_near_light = 244,
+    .side_far_light = 220,
     .fade_start = 2 * COVER_FLOW_ONE,
     .fade_end = 2 * COVER_FLOW_ONE + COVER_FLOW_ONE / 2,
 };
@@ -57,8 +61,6 @@ static CoverFlowLayout layout_for(const Theme *theme)
     layout.center_top += (theme->metrics.screen_height - DESIGN_HEIGHT) / 2;
     return layout;
 }
-
-static const Color BACKDROP = COLOR_RGB(0, 0, 0);
 
 static const char STAR_PREFIX[] = "\xE2\x98\x85 ";
 static const Color SHUFFLE_BACKGROUND = COLOR_RGB(44, 46, 58);
@@ -392,6 +394,13 @@ static bool cover_image(const CoverFlowScreen *flow, int position, Image *image)
            cover_cache_half(flow->config.covers, position, album, image) == COVER_LOADED;
 }
 
+static int corner_radius(int32_t relative)
+{
+    int32_t distance = relative < 0 ? -relative : relative;
+    distance = distance > COVER_FLOW_ONE ? COVER_FLOW_ONE : distance;
+    return CORNER_RADIUS - (CORNER_RADIUS - SIDE_CORNER_RADIUS) * distance / COVER_FLOW_ONE;
+}
+
 static void draw_cover(const CoverFlowScreen *flow, Canvas *canvas, int position)
 {
     int32_t relative = (int32_t)position * COVER_FLOW_ONE - flow->position;
@@ -403,6 +412,7 @@ static void draw_cover(const CoverFlowScreen *flow, Canvas *canvas, int position
     if (light.left == 0 && light.right == 0) {
         return;
     }
+    quad.radius = corner_radius(relative);
     if (stacked) {
         uint16_t near = light.left > light.right ? light.left : light.right;
         light = (QuadLight){near, near};
@@ -410,7 +420,13 @@ static void draw_cover(const CoverFlowScreen *flow, Canvas *canvas, int position
     Image image;
     if (cover_image(flow, position, &image)) {
         uint32_t started_us = hal_clock_microseconds();
-        image_draw_quad_lit(canvas, image, quad, light);
+        if (!stacked && relative == 0) {
+            Rect area = {quad.left, quad.left_top, quad.width, quad.left_height};
+            image_draw_smooth(canvas, image, area, IMAGE_BRIGHTNESS_FULL);
+            canvas_round_corners(canvas, area, quad.radius, flow->config.theme->colors.background);
+        } else {
+            image_draw_quad_lit(canvas, image, quad, light);
+        }
         draw_profile_add(DRAW_PART_COVERS, hal_clock_microseconds() - started_us);
     } else {
         image_fill_quad(canvas, quad, flow->config.theme->colors.divider);
@@ -437,7 +453,7 @@ static void draw_text(const CoverFlowScreen *flow, Canvas *canvas)
     int padding = theme->metrics.padding;
     int width = theme->metrics.screen_width - 2 * padding;
     TextStyle title = {.font = theme->fonts.title, .color = theme->colors.text};
-    TextStyle artist = {.font = theme->fonts.body, .color = theme->colors.text_secondary};
+    TextStyle artist = {.font = theme->fonts.title, .color = theme->colors.text_secondary};
     bool stacked = theme_is_portrait(theme);
     int shift = (theme->metrics.screen_height - DESIGN_HEIGHT) / 2;
     int title_top = stacked ? STACK_TITLE_TOP : TITLE_TOP + shift;
@@ -457,8 +473,9 @@ static void draw_empty(const Theme *theme, Canvas *canvas)
 
 static void draw_backdrop(const Theme *theme, Canvas *canvas)
 {
-    canvas_fill_rect(canvas, (Rect){0, 0, theme->metrics.screen_width, theme->metrics.screen_height},
-                     BACKDROP);
+    canvas_fill_rect(canvas,
+                     (Rect){0, 0, theme->metrics.screen_width, theme->metrics.screen_height},
+                     theme->colors.background);
 }
 
 static void draw(void *context, Canvas *canvas)

@@ -113,9 +113,10 @@ static void build_music(AppScreens *screens, AppScreensContext context)
         .spoken = context.spoken,
     };
     browse_pool_init(&screens->browse, browse);
+    screens->cover_flow_theme = default_cover_flow_theme(context.theme);
     CoverFlowConfig cover_flow = {
         .library = &context.store->library,
-        .theme = context.theme,
+        .theme = &screens->cover_flow_theme,
         .covers = context.covers,
         .favorites = context.favorites,
         .toast = context.toast,

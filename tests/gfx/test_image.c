@@ -76,6 +76,31 @@ static void a_slanted_quad_shrinks_toward_its_far_edge(void)
     CHECK_EQUAL(0x1000, canvas_pixel_at(&canvas, 2, 1));
 }
 
+static void a_quad_with_a_radius_loses_its_corners(void)
+{
+    Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
+    Quad quad = flat(2, 1, 12, 8);
+    quad.radius = 4;
+    image_draw_quad(&canvas, TWO_BY_TWO, quad);
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 2, 1));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 13, 1));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 2, 8));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 13, 8));
+    CHECK(canvas_pixel_at(&canvas, 7, 1) != BACKGROUND);
+    CHECK(canvas_pixel_at(&canvas, 2, 4) != BACKGROUND);
+    CHECK_EQUAL(8, column_height(&canvas, 7));
+    CHECK(column_height(&canvas, 2) < 8);
+}
+
+static void a_radius_never_empties_a_thin_quad(void)
+{
+    Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
+    Quad quad = flat(2, 4, 6, 2);
+    quad.radius = 8;
+    image_draw_quad(&canvas, TWO_BY_TWO, quad);
+    CHECK(column_height(&canvas, 4) > 0 || column_height(&canvas, 5) > 0);
+}
+
 static Color sample(Image image, Quad quad, int x, int y)
 {
     int offset = x - quad.left;
@@ -377,6 +402,8 @@ int main(void)
         TEST_CASE(an_image_at_its_own_size_is_copied),
         TEST_CASE(a_larger_quad_scales_the_image_up),
         TEST_CASE(a_slanted_quad_shrinks_toward_its_far_edge),
+        TEST_CASE(a_quad_with_a_radius_loses_its_corners),
+        TEST_CASE(a_radius_never_empties_a_thin_quad),
         TEST_CASE(every_pixel_comes_from_its_source_pixel),
         TEST_CASE(drawing_stays_inside_the_clip),
         TEST_CASE(a_quad_can_be_filled_with_a_color),

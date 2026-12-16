@@ -63,6 +63,13 @@ Theme default_menu_theme(const Theme *base)
     return theme;
 }
 
+Theme default_cover_flow_theme(const Theme *base)
+{
+    Theme theme = *base;
+    theme.fonts.title = &FONT_ROBOTO_REGULAR_20;
+    return theme;
+}
+
 Theme default_theme_for(bool portrait)
 {
     Theme theme = DEFAULT_THEME;

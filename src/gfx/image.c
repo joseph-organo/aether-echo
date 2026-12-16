@@ -7,6 +7,7 @@ typedef struct Column {
     int offset;
     int top;
     int height;
+    int inset;
 } Column;
 
 static int max_of(int first, int second)
@@ -24,15 +25,38 @@ static int interpolate(int from, int to, int offset, int span)
     return from + (to - from) * offset / span;
 }
 
+static int square_root(int value)
+{
+    int root = 0;
+    while ((root + 1) * (root + 1) <= value) {
+        root++;
+    }
+    return root;
+}
+
+static int corner_inset(int radius, int offset, int width)
+{
+    int edge = min_of(offset, width - 1 - offset);
+    if (radius <= 0 || edge >= radius) {
+        return 0;
+    }
+    int across = 2 * radius - (2 * edge + 1);
+    int reach = square_root(4 * radius * radius - across * across);
+    return radius - (reach + 1) / 2;
+}
+
 static Column column_at(Quad quad, int x)
 {
     int offset = x - quad.left;
-    return (Column){
+    Column column = {
         .x = x,
         .offset = offset,
         .top = interpolate(quad.left_top, quad.right_top, offset, quad.width),
         .height = interpolate(quad.left_height, quad.right_height, offset, quad.width),
     };
+    column.inset =
+        min_of(corner_inset(quad.radius, offset, quad.width), max_of(column.height - 1, 0) / 2);
+    return column;
 }
 
 static Color *pixel_address(Canvas *canvas, int x, int y)
@@ -65,8 +89,8 @@ static Sampler sampler_at(const Column *column, const Image *image, int quad_wid
 static void draw_column(Canvas *canvas, Column column, const Image *image, int quad_width)
 {
     Rect clip = canvas->clip;
-    int first = max_of(column.top, clip.y);
-    int last = min_of(column.top + column.height, clip.y + clip.height);
+    int first = max_of(column.top + column.inset, clip.y);
+    int last = min_of(column.top + column.height - column.inset, clip.y + clip.height);
     if (first >= last) {
         return;
     }
@@ -90,8 +114,8 @@ static void draw_lit_column(Canvas *canvas, Column column, const Image *image, i
                             unsigned light)
 {
     Rect clip = canvas->clip;
-    int first = max_of(column.top, clip.y);
-    int last = min_of(column.top + column.height, clip.y + clip.height);
+    int first = max_of(column.top + column.inset, clip.y);
+    int last = min_of(column.top + column.height - column.inset, clip.y + clip.height);
     if (first >= last) {
         return;
     }
@@ -136,8 +160,8 @@ static void draw_reflected_column(Canvas *canvas, Column column, const Image *im
 static void fill_column(Canvas *canvas, Column column, Color color)
 {
     Rect clip = canvas->clip;
-    int first = max_of(column.top, clip.y);
-    int last = min_of(column.top + column.height, clip.y + clip.height);
+    int first = max_of(column.top + column.inset, clip.y);
+    int last = min_of(column.top + column.height - column.inset, clip.y + clip.height);
     for (int y = first; y < last; y++) {
         *pixel_address(canvas, column.x, y) = color;
     }
