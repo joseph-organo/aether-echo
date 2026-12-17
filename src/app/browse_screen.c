@@ -388,6 +388,13 @@ static void refresh_favorites(BrowsePool *pool)
     pool->favorites_collected = true;
 }
 
+const uint16_t *browse_pool_favorite_albums(BrowsePool *pool, uint32_t *count)
+{
+    refresh_favorites(pool);
+    *count = pool->favorite_count;
+    return pool->favorite_albums;
+}
+
 static void collect_favorites(BrowseScreen *browse)
 {
     refresh_favorites(browse->pool);

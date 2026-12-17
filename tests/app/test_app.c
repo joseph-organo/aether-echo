@@ -41,10 +41,11 @@ enum {
     AUDIO_GAIN = 1,
     AUDIO_EQUALIZER = 2,
     DISPLAY_START = 0,
-    DISPLAY_BRIGHTNESS = 2,
-    DISPLAY_ORIENTATION = 3,
-    DISPLAY_TIMEOUT = 4,
-    DISPLAY_LANGUAGE = 6,
+    DISPLAY_FLOW_SOURCE = 1,
+    DISPLAY_BRIGHTNESS = 3,
+    DISPLAY_ORIENTATION = 4,
+    DISPLAY_TIMEOUT = 5,
+    DISPLAY_LANGUAGE = 7,
     OTHERS_FIRMWARE = 0,
     OTHERS_HARDWARE = 1,
     OTHERS_DEBUG = 3,
@@ -1475,6 +1476,24 @@ static void settle(void)
     }
 }
 
+static void use_cover_flow_source(CoverFlowSource source)
+{
+    open_setting(SECTION_DISPLAY, DISPLAY_FLOW_SOURCE);
+    for (int presses = 0; presses < (int)source; presses++) {
+        tap(KEY_PLAY);
+    }
+    hold_back();
+    move_up(HOME_SETTINGS_INDEX);
+}
+
+static void start_cover_flow_with(CoverFlowSource source)
+{
+    start_app_with_library();
+    use_cover_flow_source(source);
+    open_music_entry(MUSIC_COVER_FLOW_INDEX);
+    settle();
+}
+
 static void cover_flow_opens_from_the_music_menu(void)
 {
     start_app_with_library();
@@ -1493,8 +1512,7 @@ static void cover_flow_needs_a_library(void)
 
 static void cover_flow_runs_by_album_artist_and_opens_the_centre_album(void)
 {
-    start_app_with_library();
-    open_music_entry(MUSIC_COVER_FLOW_INDEX);
+    start_cover_flow_with(FLOW_SOURCE_ALBUMS);
     tap(KEY_PLAY);
     CHECK(title_is("High Voltage"));
     tap(KEY_BACK);
@@ -1505,8 +1523,7 @@ static void cover_flow_runs_by_album_artist_and_opens_the_centre_album(void)
 
 static void cover_flow_shows_the_centre_cover(void)
 {
-    start_app_with_library();
-    open_music_entry(MUSIC_COVER_FLOW_INDEX);
+    start_cover_flow_with(FLOW_SOURCE_ALBUMS);
     settle();
     CHECK_EQUAL(BLUE_COVER, fake_hal_pixel(COVER_CENTER_X, COVER_CENTER_Y));
     move_down(1);
@@ -1517,6 +1534,7 @@ static void cover_flow_shows_the_centre_cover(void)
 static void cover_flow_starts_at_the_playing_album(void)
 {
     start_app_with_library();
+    use_cover_flow_source(FLOW_SOURCE_ALBUMS);
     play_first_album_track();
     hold_back();
     open_music_entry(MUSIC_COVER_FLOW_INDEX);
@@ -1526,8 +1544,7 @@ static void cover_flow_starts_at_the_playing_album(void)
 
 static void cover_flow_starts_with_a_random_album(void)
 {
-    start_app_with_library();
-    open_music_entry(MUSIC_COVER_FLOW_INDEX);
+    start_cover_flow_with(FLOW_SOURCE_ALBUMS);
     move_up(1);
     settle();
     CHECK(title_is("Cover Flow"));
@@ -1538,10 +1555,66 @@ static void cover_flow_starts_with_a_random_album(void)
     CHECK_EQUAL(1, status.place.number);
 }
 
-static void holding_play_in_cover_flow_toggles_a_favorite(void)
+static void cover_flow_shows_every_song_by_default_and_plays_the_centre_one(void)
 {
     start_app_with_library();
     open_music_entry(MUSIC_COVER_FLOW_INDEX);
+    settle();
+    CHECK(title_is("Cover Flow"));
+    tap(KEY_PLAY);
+    CHECK(title_is("Now Playing"));
+    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+}
+
+static void cover_flow_moves_one_song_at_a_time_in_all_songs(void)
+{
+    start_app_with_library();
+    open_music_entry(MUSIC_COVER_FLOW_INDEX);
+    tap(KEY_PLAY);
+    uint16_t first = app_player_status().track;
+    tap(KEY_BACK);
+    move_down(1);
+    tap(KEY_PLAY);
+    CHECK(app_player_status().track != first);
+}
+
+static void cover_flow_artists_open_the_artist_albums(void)
+{
+    start_cover_flow_with(FLOW_SOURCE_ARTISTS);
+    tap(KEY_PLAY);
+    CHECK(!title_is("Cover Flow"));
+    CHECK(!title_is("Now Playing"));
+    tap(KEY_BACK);
+    CHECK(title_is("Cover Flow"));
+}
+
+static void cover_flow_favorites_are_empty_until_one_is_added(void)
+{
+    start_cover_flow_with(FLOW_SOURCE_FAVORITES);
+    CHECK(title_is("Cover Flow"));
+    tap(KEY_PLAY);
+    CHECK(title_is("Cover Flow"));
+    tap(KEY_BACK);
+    CHECK(title_is("Music"));
+}
+
+static void the_cover_flow_source_is_remembered_after_a_restart(void)
+{
+    Settings settings;
+    start_app_with_library();
+    use_cover_flow_source(FLOW_SOURCE_GENRES);
+    CHECK(saved_settings(&settings));
+    CHECK_EQUAL(FLOW_SOURCE_GENRES, settings.cover_flow_source);
+    restart_app();
+    open_music_entry(MUSIC_COVER_FLOW_INDEX);
+    CHECK(title_is("Cover Flow"));
+    CHECK(saved_settings(&settings));
+    CHECK_EQUAL(FLOW_SOURCE_GENRES, settings.cover_flow_source);
+}
+
+static void holding_play_in_cover_flow_toggles_a_favorite(void)
+{
+    start_cover_flow_with(FLOW_SOURCE_ALBUMS);
     hold(KEY_PLAY);
     CHECK(toast_is("Added to Favorites"));
     CHECK(title_is("Cover Flow"));
@@ -2017,6 +2090,11 @@ int main(void)
         TEST_CASE(cover_flow_starts_at_the_playing_album),
         TEST_CASE(holding_play_in_cover_flow_toggles_a_favorite),
         TEST_CASE(cover_flow_starts_with_a_random_album),
+        TEST_CASE(cover_flow_shows_every_song_by_default_and_plays_the_centre_one),
+        TEST_CASE(cover_flow_moves_one_song_at_a_time_in_all_songs),
+        TEST_CASE(cover_flow_artists_open_the_artist_albums),
+        TEST_CASE(cover_flow_favorites_are_empty_until_one_is_added),
+        TEST_CASE(the_cover_flow_source_is_remembered_after_a_restart),
         TEST_CASE(stopping_the_app_saves_the_session),
         TEST_CASE(each_step_records_its_duration),
         TEST_CASE(a_calm_frame_is_not_drawn_again_for_a_while),

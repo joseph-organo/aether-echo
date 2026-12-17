@@ -22,7 +22,6 @@ enum {
     TITLE_TOP = 145,
     ARTIST_TOP = 167,
     LINE_HEIGHT = 22,
-    RANDOM_POSITION = 0,
     SHUFFLE_SIZE = 48,
     SHUFFLE_STROKE = 4,
     STACK_TITLE_TOP = 272,
@@ -138,14 +137,86 @@ bool cover_flow_order_find(const Library *library, CoverFlowOrder order, uint16_
     return false;
 }
 
-static uint16_t album_of(const CoverFlowScreen *flow, int position)
+static BrowseQuery source_query(CoverFlowSource source)
 {
-    uint16_t album = LIBRARY_NONE;
-    if (position <= RANDOM_POSITION || !cover_flow_order_album(flow->config.library, flow->order,
-                                                               (uint32_t)position - 1, &album)) {
+    static const BrowseKind KINDS[COVER_FLOW_SOURCE_COUNT] = {BROWSE_ALL_SONGS, BROWSE_PLAYLISTS,
+                                                              BROWSE_ARTISTS,   BROWSE_ALBUMS,
+                                                              BROWSE_GENRES,    BROWSE_ALBUMS};
+    return browse_root_query(KINDS[source]);
+}
+
+static bool is_random(const CoverFlowScreen *flow, int position)
+{
+    return flow->lead > 0 && position == 0;
+}
+
+static int item_index(const CoverFlowScreen *flow, int position)
+{
+    return position - flow->lead;
+}
+
+static uint16_t first_album_of(const Library *library, BrowseItem item)
+{
+    LibraryGroup group;
+    LibraryTrack track;
+    uint16_t value = 0;
+    if (!library_read_group(library, item.group, item.index, &group) || group.link_count == 0 ||
+        !library_read_index(library, LIBRARY_LINKS, group.first_link, &value)) {
         return LIBRARY_NONE;
     }
-    return album;
+    if (item.group != LIBRARY_PLAYLISTS) {
+        return value;
+    }
+    return library_read_track(library, value, &track) ? track.album : LIBRARY_NONE;
+}
+
+static uint16_t item_album(const CoverFlowScreen *flow, int index)
+{
+    const Library *library = flow->config.library;
+    uint16_t album = LIBRARY_NONE;
+    BrowseItem item;
+    LibraryTrack track;
+    if (index < 0 || index >= flow->item_count) {
+        return LIBRARY_NONE;
+    }
+    if (flow->source == FLOW_SOURCE_ALBUMS) {
+        return cover_flow_order_album(library, flow->order, (uint32_t)index, &album) ? album
+                                                                                     : LIBRARY_NONE;
+    }
+    if (flow->source == FLOW_SOURCE_FAVORITES) {
+        return flow->favorite_albums[index];
+    }
+    if (!browse_item(library, source_query(flow->source), (uint32_t)index, &item)) {
+        return LIBRARY_NONE;
+    }
+    if (item.kind == BROWSE_ITEM_TRACK) {
+        return library_read_track(library, item.index, &track) ? track.album : LIBRARY_NONE;
+    }
+    return first_album_of(library, item);
+}
+
+static uint16_t album_of(const CoverFlowScreen *flow, int position)
+{
+    return item_album(flow, item_index(flow, position));
+}
+
+static void build_model(CoverFlowScreen *flow)
+{
+    const Library *library = flow->config.library;
+    uint32_t count = 0;
+    flow->source = flow->config.settings->cover_flow_source;
+    flow->lead = flow->source == FLOW_SOURCE_ALBUMS ? 1 : 0;
+    flow->favorite_albums = NULL;
+    if (flow->source == FLOW_SOURCE_ALBUMS) {
+        flow->order = cover_flow_order_make(library);
+        count = flow->order.count;
+    } else if (flow->source == FLOW_SOURCE_FAVORITES) {
+        flow->favorite_albums = browse_pool_favorite_albums(flow->config.browse, &count);
+    } else {
+        count = browse_count(library, source_query(flow->source));
+    }
+    flow->item_count = (int)count;
+    flow->count = count > 0 ? flow->item_count + flow->lead : 0;
 }
 
 static void plot(int x, int y)
@@ -198,25 +269,52 @@ static int center_of(const CoverFlowScreen *flow)
     return (int)((flow->position + COVER_FLOW_ONE / 2) / COVER_FLOW_ONE);
 }
 
-static void load_text(CoverFlowScreen *flow, uint16_t album_index)
+static void set_title(CoverFlowScreen *flow, bool starred, uint32_t title)
 {
-    const Library *library = flow->config.library;
-    LibraryAlbum album;
-    LibraryGroup artist;
-    char title[COVER_FLOW_TEXT_CAPACITY];
-    flow->title[0] = '\0';
-    flow->artist[0] = '\0';
-    if (!library_read_album(library, album_index, &album) ||
-        !library_read_string(library, album.title, title, sizeof title)) {
+    char text[COVER_FLOW_TEXT_CAPACITY];
+    if (!library_read_string(flow->config.library, title, text, sizeof text)) {
         return;
     }
     StringBuilder builder = string_builder_make(flow->title, sizeof flow->title);
-    if (favorites_store_contains_album(flow->config.favorites, album_index)) {
+    if (starred) {
         string_builder_append(&builder, STAR_PREFIX);
     }
-    string_builder_append(&builder, title);
-    if (library_read_group(library, LIBRARY_ALBUM_ARTISTS, album.album_artist, &artist)) {
-        library_read_string(library, artist.name, flow->artist, sizeof flow->artist);
+    string_builder_append(&builder, text);
+}
+
+static void set_artist(CoverFlowScreen *flow, LibrarySection section, uint16_t index)
+{
+    LibraryGroup artist;
+    if (library_read_group(flow->config.library, section, index, &artist)) {
+        library_read_string(flow->config.library, artist.name, flow->artist, sizeof flow->artist);
+    }
+}
+
+static void load_text(CoverFlowScreen *flow, int index)
+{
+    const Library *library = flow->config.library;
+    uint16_t album_index = item_album(flow, index);
+    bool starred = album_index != LIBRARY_NONE &&
+                   favorites_store_contains_album(flow->config.favorites, album_index);
+    LibraryAlbum album;
+    LibraryTrack track;
+    LibraryGroup group;
+    BrowseItem item;
+    flow->title[0] = '\0';
+    flow->artist[0] = '\0';
+    if (flow->source == FLOW_SOURCE_ALBUMS || flow->source == FLOW_SOURCE_FAVORITES) {
+        if (library_read_album(library, album_index, &album)) {
+            set_title(flow, starred, album.title);
+            set_artist(flow, LIBRARY_ALBUM_ARTISTS, album.album_artist);
+        }
+    } else if (browse_item(library, source_query(flow->source), (uint32_t)index, &item)) {
+        if (item.kind == BROWSE_ITEM_TRACK && library_read_track(library, item.index, &track)) {
+            set_title(flow, starred, track.title);
+            set_artist(flow, LIBRARY_ARTISTS, track.artist);
+        } else if (item.kind != BROWSE_ITEM_TRACK &&
+                   library_read_group(library, item.group, item.index, &group)) {
+            set_title(flow, false, group.name);
+        }
     }
 }
 
@@ -226,13 +324,13 @@ static void refresh_text(CoverFlowScreen *flow, bool force)
     if (flow->count == 0 || (!force && center == flow->text_position)) {
         return;
     }
-    if (center == RANDOM_POSITION) {
+    if (is_random(flow, center)) {
         StringBuilder title = string_builder_make(flow->title, sizeof flow->title);
         string_builder_append(&title, i18n_text(STR_MENU_RANDOM_ALBUM));
         StringBuilder hint = string_builder_make(flow->artist, sizeof flow->artist);
         string_builder_append(&hint, i18n_text(STR_MENU_PLAY_ANY_ALBUM));
     } else {
-        load_text(flow, album_of(flow, center));
+        load_text(flow, item_index(flow, center));
     }
     flow->text_position = center;
     flow->text_changed_ms = flow->now_ms;
@@ -244,7 +342,7 @@ static bool load_nearest_half(CoverFlowScreen *flow)
     for (int distance = 0; distance <= COVER_CACHE_SLOTS / 2; distance++) {
         for (int side = -1; side <= 1; side += 2) {
             int position = center + side * distance;
-            if (position > RANDOM_POSITION && position < flow->count &&
+            if (position >= flow->lead && position < flow->count &&
                 cover_cache_load_half(flow->config.covers, position, album_of(flow, position))) {
                 return true;
             }
@@ -258,24 +356,42 @@ static void load_covers(CoverFlowScreen *flow)
     if (flow->count == 0 || load_nearest_half(flow)) {
         return;
     }
-    if (flow->target != RANDOM_POSITION &&
-        flow->position == (int32_t)flow->target * COVER_FLOW_ONE) {
+    if (flow->target >= flow->lead && flow->position == (int32_t)flow->target * COVER_FLOW_ONE) {
         cover_cache_load_full(flow->config.covers, album_of(flow, flow->target));
     }
 }
 
 static int playing_position(const CoverFlowScreen *flow)
 {
+    const Library *library = flow->config.library;
     PlayerStatus status = player_status(flow->config.player);
     LibraryTrack track;
-    if (!status.has_track || !library_read_track(flow->config.library, status.track, &track)) {
+    uint32_t found = 0;
+    if (!status.has_track || !library_read_track(library, status.track, &track)) {
         return NO_POSITION;
     }
-    uint32_t position = 0;
-    if (!cover_flow_order_find(flow->config.library, flow->order, track.album, &position)) {
-        return NO_POSITION;
+    for (int index = 0; index < flow->item_count; index++) {
+        uint16_t value = 0;
+        if (flow->source == FLOW_SOURCE_ALL_SONGS &&
+            library_read_index(library, LIBRARY_TITLE_ORDER, (uint32_t)index, &value) &&
+            value == status.track) {
+            return index;
+        }
+        if (flow->source == FLOW_SOURCE_FAVORITES && flow->favorite_albums[index] == track.album) {
+            return index;
+        }
     }
-    return (int)position + 1;
+    if (flow->source == FLOW_SOURCE_ALBUMS &&
+        cover_flow_order_find(library, flow->order, track.album, &found)) {
+        return (int)found + flow->lead;
+    }
+    if (flow->source == FLOW_SOURCE_ARTISTS && track.artist < flow->item_count) {
+        return track.artist;
+    }
+    if (flow->source == FLOW_SOURCE_GENRES && track.genre < flow->item_count) {
+        return track.genre;
+    }
+    return NO_POSITION;
 }
 
 static void move_target(CoverFlowScreen *flow, int delta)
@@ -306,29 +422,62 @@ static ScreenAction play_random(CoverFlowScreen *flow)
     return screen_action_push(flow->config.browse->config.now_playing);
 }
 
-static ScreenAction open_album(CoverFlowScreen *flow)
+static ScreenAction play_track(CoverFlowScreen *flow, int index)
 {
-    if (flow->count > 0 && flow->target == RANDOM_POSITION) {
-        return play_random(flow);
-    }
-    BrowseQuery child;
-    BrowseItem item = {
-        .kind = BROWSE_ITEM_ALBUM, .group = LIBRARY_ALBUMS, .index = album_of(flow, flow->target)};
-    if (flow->count == 0 || !browse_child(browse_root_query(BROWSE_ALBUMS), item, &child)) {
+    PlayerListStart start = {.source = source_query(FLOW_SOURCE_ALL_SONGS),
+                             .position = (uint32_t)index,
+                             .seed = hal_clock_microseconds(),
+                             .in_order = false};
+    if (!player_play_from(flow->config.player, start)) {
         return screen_action_none();
     }
-    Screen *album = browse_pool_open(flow->config.browse, 0, child);
-    return album != NULL ? screen_action_push(album) : screen_action_none();
+    return screen_action_push(flow->config.browse->config.now_playing);
+}
+
+static ScreenAction open_tile(CoverFlowScreen *flow)
+{
+    BrowseQuery parent = source_query(flow->source);
+    BrowseQuery child;
+    BrowseItem item;
+    int index = item_index(flow, flow->target);
+    if (flow->count == 0) {
+        return screen_action_none();
+    }
+    if (is_random(flow, flow->target)) {
+        return play_random(flow);
+    }
+    if (flow->source == FLOW_SOURCE_ALL_SONGS) {
+        return play_track(flow, index);
+    }
+    if (flow->source == FLOW_SOURCE_ALBUMS || flow->source == FLOW_SOURCE_FAVORITES) {
+        item = (BrowseItem){
+            .kind = BROWSE_ITEM_ALBUM, .group = LIBRARY_ALBUMS, .index = item_album(flow, index)};
+        parent = browse_root_query(BROWSE_ALBUMS);
+    } else if (!browse_item(flow->config.library, parent, (uint32_t)index, &item)) {
+        return screen_action_none();
+    }
+    if (!browse_child(parent, item, &child)) {
+        return screen_action_none();
+    }
+    Screen *screen = browse_pool_open(flow->config.browse, 0, child);
+    return screen != NULL ? screen_action_push(screen) : screen_action_none();
 }
 
 static ScreenAction toggle_favorite(CoverFlowScreen *flow)
 {
+    bool has_albums = flow->source == FLOW_SOURCE_ALL_SONGS || flow->source == FLOW_SOURCE_ALBUMS ||
+                      flow->source == FLOW_SOURCE_FAVORITES;
     uint16_t album = album_of(flow, flow->target);
-    if (flow->count == 0 || album == LIBRARY_NONE) {
+    if (flow->count == 0 || !has_albums || album == LIBRARY_NONE) {
         return screen_action_none();
     }
     FavoriteResult result = favorites_store_toggle_album(flow->config.favorites, album);
     toast_show(flow->config.toast, favorites_store_message(result), flow->now_ms);
+    if (flow->source == FLOW_SOURCE_FAVORITES) {
+        build_model(flow);
+        flow->target = max_of(0, min_of(flow->count - 1, flow->target));
+        flow->position = (int32_t)flow->target * COVER_FLOW_ONE;
+    }
     refresh_text(flow, true);
     return screen_action_none();
 }
@@ -345,7 +494,7 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
         move_target(flow, 1);
         return screen_action_none();
     case NAVIGATION_SELECT:
-        return open_album(flow);
+        return open_tile(flow);
     case NAVIGATION_OPTIONS:
         return toggle_favorite(flow);
     case NAVIGATION_BACK:
@@ -361,11 +510,16 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
 static void enter(void *context, uint32_t now_ms)
 {
     CoverFlowScreen *flow = context;
+    if (flow->source != flow->config.settings->cover_flow_source) {
+        flow->positioned = false;
+    }
+    build_model(flow);
     if (!flow->positioned) {
         int playing = playing_position(flow);
-        flow->target = playing != NO_POSITION ? playing : min_of(1, flow->count - 1);
+        flow->target = playing != NO_POSITION ? playing : min_of(flow->lead, flow->count - 1);
         flow->positioned = true;
     }
+    flow->target = max_of(0, min_of(flow->count - 1, flow->target));
     flow->position = (int32_t)flow->target * COVER_FLOW_ONE;
     flow->last_ms = now_ms;
     flow->now_ms = now_ms;
@@ -385,7 +539,7 @@ static void update(void *context, uint32_t now_ms)
 
 static bool cover_image(const CoverFlowScreen *flow, int position, Image *image)
 {
-    if (position == RANDOM_POSITION) {
+    if (is_random(flow, position)) {
         *image = shuffle_image();
         return true;
     }
@@ -501,8 +655,7 @@ static void draw(void *context, Canvas *canvas)
 Screen *cover_flow_screen_init(CoverFlowScreen *flow, CoverFlowConfig config)
 {
     flow->config = config;
-    flow->order = cover_flow_order_make(config.library);
-    flow->count = flow->order.count > 0 ? (int)flow->order.count + 1 : 0;
+    build_model(flow);
     flow->target = 0;
     flow->position = 0;
     flow->positioned = false;

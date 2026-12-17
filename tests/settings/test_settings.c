@@ -240,6 +240,43 @@ static void the_now_playing_view_is_saved_in_the_old_reserved_byte(void)
     CHECK_EQUAL(NOW_PLAYING_DETAILS, loaded.now_playing_view);
 }
 
+static void the_cover_flow_source_shares_the_now_playing_byte(void)
+{
+    Settings settings = custom_settings();
+    settings.now_playing_view = NOW_PLAYING_DETAILS;
+    settings.cover_flow_source = FLOW_SOURCE_GENRES;
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    settings_encode(&settings, bytes);
+    CHECK_EQUAL(1 | FLOW_SOURCE_GENRES << 4, bytes[5]);
+    Settings loaded;
+    CHECK(settings_decode(bytes, sizeof bytes, &loaded));
+    CHECK_EQUAL(NOW_PLAYING_DETAILS, loaded.now_playing_view);
+    CHECK_EQUAL(FLOW_SOURCE_GENRES, loaded.cover_flow_source);
+}
+
+static void the_cover_flow_source_defaults_to_all_songs(void)
+{
+    CHECK_EQUAL(FLOW_SOURCE_ALL_SONGS, settings_defaults().cover_flow_source);
+    Settings settings = custom_settings();
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    settings_encode(&settings, bytes);
+    bytes[5] = 1;
+    rewrite_checksum(bytes);
+    Settings loaded;
+    CHECK(settings_decode(bytes, sizeof bytes, &loaded));
+    CHECK_EQUAL(FLOW_SOURCE_ALL_SONGS, loaded.cover_flow_source);
+}
+
+static void an_unknown_cover_flow_source_is_rejected(void)
+{
+    Settings settings = custom_settings();
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    settings_encode(&settings, bytes);
+    bytes[5] = (uint8_t)(COVER_FLOW_SOURCE_COUNT << 4);
+    rewrite_checksum(bytes);
+    CHECK(!settings_decode(bytes, sizeof bytes, &settings));
+}
+
 static void a_version_seven_file_gets_the_lyrics_view(void)
 {
     Settings settings = custom_settings();
@@ -392,6 +429,9 @@ int main(void)
         TEST_CASE(an_unknown_orientation_is_rejected),
         TEST_CASE(a_newer_version_is_rejected),
         TEST_CASE(the_now_playing_view_is_saved_in_the_old_reserved_byte),
+        TEST_CASE(the_cover_flow_source_shares_the_now_playing_byte),
+        TEST_CASE(the_cover_flow_source_defaults_to_all_songs),
+        TEST_CASE(an_unknown_cover_flow_source_is_rejected),
         TEST_CASE(a_version_seven_file_gets_the_lyrics_view),
         TEST_CASE(an_unknown_now_playing_view_is_rejected),
         TEST_CASE(the_filter_and_balance_share_byte_nineteen),

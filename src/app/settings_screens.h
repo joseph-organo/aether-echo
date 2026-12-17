@@ -13,12 +13,12 @@
 #include "ui/toast.h"
 
 enum {
-    SETTINGS_CHOICE_COUNT = 14,
+    SETTINGS_CHOICE_COUNT = 15,
     SETTINGS_RANGE_COUNT = 3,
     SETTINGS_TOP_COUNT = 5,
     SETTINGS_PLAYBACK_COUNT = 4,
     SETTINGS_AUDIO_COUNT = 5,
-    SETTINGS_DISPLAY_COUNT = 7
+    SETTINGS_DISPLAY_COUNT = 8
 };
 
 typedef struct SettingsContext {

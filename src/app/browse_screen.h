@@ -83,4 +83,5 @@ struct BrowsePool {
 void browse_pool_init(BrowsePool *pool, BrowsePoolConfig config);
 Screen *browse_pool_open(BrowsePool *pool, int level, BrowseQuery query);
 Screen *browse_pool_open_favorites(BrowsePool *pool, int level);
+const uint16_t *browse_pool_favorite_albums(BrowsePool *pool, uint32_t *count);
 Screen *browse_pool_open_shelf(BrowsePool *pool, int level, SpokenKind shelf);

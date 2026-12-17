@@ -13,6 +13,8 @@ enum {
     DAC_VERSION = 7,
     NOW_PLAYING_VERSION = 8,
     NOW_PLAYING_FIELD = 5,
+    VIEW_MASK = 0x0F,
+    SOURCE_SHIFT = 4,
     FILTER_SHIFT = 5,
     BALANCE_MASK = 0x1F,
     MAGIC_SIZE = 4,
@@ -65,6 +67,7 @@ Settings settings_defaults(void)
         .filter = 0,
         .balance = SETTINGS_BALANCE_CENTER,
         .now_playing_view = NOW_PLAYING_LYRICS,
+        .cover_flow_source = FLOW_SOURCE_ALL_SONGS,
     };
 }
 
@@ -133,7 +136,8 @@ void settings_encode(const Settings *settings, uint8_t *bytes)
     bytes[DAC_VOLUME_FIELD] = settings->dac_volume;
     bytes[ORIENTATION_FIELD] = (uint8_t)settings->orientation;
     bytes[LANGUAGE_FIELD] = (uint8_t)settings->language;
-    bytes[NOW_PLAYING_FIELD] = (uint8_t)settings->now_playing_view;
+    bytes[NOW_PLAYING_FIELD] =
+        (uint8_t)(settings->now_playing_view | settings->cover_flow_source << SOURCE_SHIFT);
     bytes[DAC_FIELD] = (uint8_t)(settings->filter << FILTER_SHIFT | settings->balance);
     put_u32(bytes, CHECKSUM_FIELD, checksum_of(bytes));
 }
@@ -164,7 +168,8 @@ static bool values_valid(const uint8_t *bytes)
            bytes[DAC_VOLUME_FIELD] <= SETTINGS_VOLUME_MAX &&
            bytes[ORIENTATION_FIELD] < ORIENTATION_COUNT &&
            (bytes[VERSION_FIELD] < NOW_PLAYING_VERSION ||
-            bytes[NOW_PLAYING_FIELD] < NOW_PLAYING_VIEW_COUNT) &&
+            ((bytes[NOW_PLAYING_FIELD] & VIEW_MASK) < NOW_PLAYING_VIEW_COUNT &&
+             (bytes[NOW_PLAYING_FIELD] >> SOURCE_SHIFT) < COVER_FLOW_SOURCE_COUNT)) &&
            (bytes[VERSION_FIELD] < LANGUAGE_VERSION || bytes[LANGUAGE_FIELD] < LANGUAGE_COUNT) &&
            (bytes[VERSION_FIELD] < DAC_VERSION ||
             ((bytes[DAC_FIELD] >> FILTER_SHIFT) < DAC_FILTER_COUNT &&
@@ -202,7 +207,10 @@ bool settings_decode(const uint8_t *bytes, uint32_t length, Settings *settings)
                                                       : bytes[DAC_FIELD] & BALANCE_MASK,
         .now_playing_view = bytes[VERSION_FIELD] < NOW_PLAYING_VERSION
                                 ? NOW_PLAYING_LYRICS
-                                : (NowPlayingView)bytes[NOW_PLAYING_FIELD],
+                                : (NowPlayingView)(bytes[NOW_PLAYING_FIELD] & VIEW_MASK),
+        .cover_flow_source = bytes[VERSION_FIELD] < NOW_PLAYING_VERSION
+                                 ? FLOW_SOURCE_ALL_SONGS
+                                 : (CoverFlowSource)(bytes[NOW_PLAYING_FIELD] >> SOURCE_SHIFT),
     };
     return true;
 }

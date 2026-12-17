@@ -59,6 +59,15 @@ typedef enum NowPlayingView {
     NOW_PLAYING_DETAILS
 } NowPlayingView;
 
+typedef enum CoverFlowSource {
+    FLOW_SOURCE_ALL_SONGS,
+    FLOW_SOURCE_PLAYLISTS,
+    FLOW_SOURCE_ARTISTS,
+    FLOW_SOURCE_ALBUMS,
+    FLOW_SOURCE_GENRES,
+    FLOW_SOURCE_FAVORITES
+} CoverFlowSource;
+
 enum {
     GAIN_LEVEL_COUNT = GAIN_HIGH + 1,
     OUTPUT_JACK_COUNT = OUTPUT_BALANCED + 1,
@@ -66,6 +75,7 @@ enum {
     USB_MODE_COUNT = USB_MODE_DAC + 1,
     ORIENTATION_COUNT = ORIENTATION_PORTRAIT_FLIPPED + 1,
     NOW_PLAYING_VIEW_COUNT = NOW_PLAYING_DETAILS + 1,
+    COVER_FLOW_SOURCE_COUNT = FLOW_SOURCE_FAVORITES + 1,
     LANGUAGE_COUNT = LANGUAGE_FINNISH + 1,
     SETTINGS_BRIGHTNESS_MIN = 1,
     SETTINGS_BRIGHTNESS_MAX = 10,
@@ -97,6 +107,7 @@ typedef struct Settings {
     uint8_t filter;
     uint8_t balance;
     NowPlayingView now_playing_view;
+    CoverFlowSource cover_flow_source;
 } Settings;
 
 Settings settings_defaults(void);
