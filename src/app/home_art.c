@@ -104,6 +104,5 @@ void home_art_draw(void *context, Canvas *canvas, Rect area)
     }
     int size = HOME_ART_COVER_SIZE;
     Rect target = {area.x + (area.width - size) / 2, area.y + (area.height - size) / 2, size, size};
-    image_draw_smooth(canvas, cover, target, IMAGE_BRIGHTNESS_FULL);
-    canvas_round_corners(canvas, target, HOME_ART_CORNER_RADIUS, background);
+    image_draw_cover(canvas, cover, target, IMAGE_BRIGHTNESS_FULL, background);
 }

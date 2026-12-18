@@ -17,8 +17,7 @@ enum {
     DESIGN_HEIGHT = 200,
     CENTER_TOP = 5,
     CENTER_SIZE = 134,
-    CORNER_RADIUS = 14,
-    SIDE_CORNER_RADIUS = 8,
+    SIDE_RADIUS_PERCENT = 57,
     TITLE_TOP = 145,
     ARTIST_TOP = 167,
     LINE_HEIGHT = 22,
@@ -552,7 +551,9 @@ static int corner_radius(int32_t relative)
 {
     int32_t distance = relative < 0 ? -relative : relative;
     distance = distance > COVER_FLOW_ONE ? COVER_FLOW_ONE : distance;
-    return CORNER_RADIUS - (CORNER_RADIUS - SIDE_CORNER_RADIUS) * distance / COVER_FLOW_ONE;
+    int center = image_cover_radius(CENTER_SIZE);
+    int side = center * SIDE_RADIUS_PERCENT / 100;
+    return center - (center - side) * distance / COVER_FLOW_ONE;
 }
 
 static void draw_cover(const CoverFlowScreen *flow, Canvas *canvas, int position)
@@ -576,8 +577,8 @@ static void draw_cover(const CoverFlowScreen *flow, Canvas *canvas, int position
         uint32_t started_us = hal_clock_microseconds();
         if (!stacked && relative == 0) {
             Rect area = {quad.left, quad.left_top, quad.width, quad.left_height};
-            image_draw_smooth(canvas, image, area, IMAGE_BRIGHTNESS_FULL);
-            canvas_round_corners(canvas, area, quad.radius, flow->config.theme->colors.background);
+            image_draw_cover(canvas, image, area, IMAGE_BRIGHTNESS_FULL,
+                             flow->config.theme->colors.background);
         } else {
             image_draw_quad_lit(canvas, image, quad, light);
         }

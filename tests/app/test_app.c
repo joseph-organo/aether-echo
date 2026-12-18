@@ -478,9 +478,9 @@ static void home_art_shows_a_library_cover_when_idle(void)
 }
 
 enum {
-    COVER_PANEL_WIDTH = 174,
+    COVER_PANEL_WIDTH = 194,
     COVER_PANEL_MARGIN = 12,
-    COVER_TOP = 48
+    COVER_TOP = 38
 };
 
 static void home_art_rounds_the_corners_of_the_cover(void)

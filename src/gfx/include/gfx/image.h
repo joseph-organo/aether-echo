@@ -4,7 +4,8 @@
 
 enum {
     IMAGE_BRIGHTNESS_FULL = 32,
-    IMAGE_SMOOTH_MAX_WIDTH = 128
+    IMAGE_SMOOTH_MAX_WIDTH = 128,
+    IMAGE_COVER_RADIUS_PERCENT = 8
 };
 
 typedef struct Image {
@@ -32,4 +33,7 @@ void image_draw_quad(Canvas *canvas, Image image, Quad quad);
 void image_draw_quad_lit(Canvas *canvas, Image image, Quad quad, QuadLight light);
 void image_draw_reflection(Canvas *canvas, Image image, Quad quad, QuadLight light, int rows);
 void image_draw_smooth(Canvas *canvas, Image image, Rect area, unsigned brightness);
+int image_cover_radius(int size);
+void image_draw_cover(Canvas *canvas, Image image, Rect area, unsigned brightness,
+                      Color background);
 void image_fill_quad(Canvas *canvas, Quad quad, Color color);

@@ -9,7 +9,7 @@
 enum {
     FILL_INSET = 2,
     NUB_DIVISOR = 5,
-    BLUETOOTH_WIDTH_TENTHS = 7,
+    BLUETOOTH_WIDTH_TENTHS = 8,
     MODE_ICON_DIVISOR = 6,
     TENTHS = 10,
     FULL_PERCENT = 100
@@ -140,7 +140,7 @@ void status_bar_draw(Canvas *canvas, const Theme *theme, StatusBarState state)
     if (state.bluetooth != STATUS_BLUETOOTH_OFF) {
         Color tint =
             state.bluetooth == STATUS_BLUETOOTH_CONNECTED ? color : theme->colors.text_tertiary;
-        icon_draw_bluetooth(canvas, status_bar_bluetooth_area(theme), tint);
+        icon_draw(canvas, ASSET_BLUETOOTH_SMALL, status_bar_bluetooth_area(theme), tint);
     }
     Rect last = state.bluetooth != STATUS_BLUETOOTH_OFF ? status_bar_bluetooth_area(theme) : icon;
     int x = last.x + last.width + percent_gap(theme);

@@ -13,16 +13,16 @@ The hardware knowledge it relies on comes largely from the [ReChord](https://git
 ## What it does
 
 - **Plays** FLAC, ALAC, MP3, AAC, Opus and WAV, from 44.1 to 192 kHz with 24-bit output, gapless.
-- **Cover Flow**, with every album and a Random album tile, and **Now Playing** with the cover, progress, seeking, and a two-line synchronized lyrics view.
-- **A library built on the player:** Artists, Album Artists, Albums, Genres, Folders, All Songs, Playlists (M3U and M3U8) and Favorites, with fast scroll and letter jumps. Handles large SD cards. Or build it on a computer with **echo-sync**.
+- **Cover Flow** with rounded covers in perspective. Settings → Display & Power → Cover Flow source picks what it shows: All Songs (the default), Playlists, Artists, Albums, Genres or Favorites. **Now Playing** has the cover, progress, seeking, and a two-line synchronized lyrics view.
+- **A library built on the player:** Artists, Albums, Genres, Playlists (M3U and M3U8) and Favorites under Music, with fast scroll and letter jumps. Handles large SD cards. Or build it on a computer with **echo-sync**.
 - **Queue and modes:** shuffle songs or albums, repeat, and Up Next (Play Next, Add to Up Next). The queue and position come back after power-off.
 - **Equalizer:** FiiO's presets and a 7-band Custom EQ.
-- **Portrait mode:** Settings → Orientation turns the screen upright either way, with layouts made for it. The volume rocker turns with it.
-- **Languages:** Settings → Language: English, Simplified Chinese, Japanese, Korean, German, French, Spanish, Italian, Portuguese, Dutch, Swedish, Danish, Norwegian and Finnish. Chinese, Japanese, and Korean text rendering is fully supported.
+- **Portrait mode:** Settings → Display & Power → Orientation turns the screen upright either way, and the volume rocker turns with it. The portrait layouts are basic for now; fuller portrait support is planned as an update.
+- **Languages:** Settings → Display & Power → Language: English, Simplified Chinese, Japanese, Korean, German, French, Spanish, Italian, Portuguese, Dutch, Swedish, Danish, Norwegian and Finnish. Chinese, Japanese, and Korean text rendering is fully supported.
 - **Audiobooks and podcasts** on their own shelves, with a bookmark for each.
 - **Bluetooth headphones:** pairing, up to six remembered, reconnecting by itself.
 - **USB:** both drives as mass storage, or the player as a USB DAC.
-- **Everyday controls:** pause, volume and skip with the screen off, a sleep timer, auto off and a charge screen.
+- **Everyday controls:** pause, volume and skip with the screen off, auto off and a charge screen.
 - **Updates itself** from a file copy, and goes back to FiiO's firmware the same way.
 
 ## Build on Windows
@@ -51,6 +51,6 @@ mkdir -p build/system
 ./build/dev/platform/sim/echo_sim --card D:/Music --system-dir build/system
 ```
 
-The simulator behaves like the player: on the first start it creates `library.db`, `covers.bin` and the save files in the system folder, scans the music folder and finds album covers. Settings → Rescan library scans again. The music folder is only ever read.
+The simulator behaves like the player: on the first start it creates `library.db`, `covers.bin` and the save files in the system folder, scans the music folder and finds album covers. Settings → Playback → Rescan Library scans again. The music folder is only ever read.
 
 To build `echo-sync` yourself on Windows: `python -m pip install -r tools/requirements.txt -r tools/requirements-build.txt`, then `python -m PyInstaller --onefile --name echo-sync --paths tools tools/echo_sync.py`.

@@ -110,6 +110,27 @@ static void a_smooth_image_wider_than_the_limit_is_not_drawn(void)
     CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 1, 1));
 }
 
+static void a_cover_radius_is_a_fixed_share_of_its_size(void)
+{
+    CHECK_EQUAL(0, image_cover_radius(0));
+    CHECK_EQUAL(IMAGE_COVER_RADIUS_PERCENT * 100 / 100, image_cover_radius(100));
+    CHECK(image_cover_radius(170) > image_cover_radius(112));
+}
+
+static void a_drawn_cover_has_round_corners_and_a_filled_middle(void)
+{
+    static Color big[50 * 50];
+    for (int index = 0; index < 50 * 50; index++) {
+        big[index] = BACKGROUND;
+    }
+    Canvas canvas = canvas_make(big, (Rect){0, 0, 50, 50});
+    image_draw_cover(&canvas, TWO_BY_TWO, (Rect){0, 0, 50, 50}, IMAGE_BRIGHTNESS_FULL, 0x0F0F);
+    CHECK_EQUAL(0x0F0F, canvas_pixel_at(&canvas, 0, 0));
+    CHECK_EQUAL(0x0F0F, canvas_pixel_at(&canvas, 49, 49));
+    CHECK(canvas_pixel_at(&canvas, 25, 25) != 0x0F0F);
+    CHECK(canvas_pixel_at(&canvas, 25, 0) != 0x0F0F);
+}
+
 static Color sample(Image image, Quad quad, int x, int y)
 {
     int offset = x - quad.left;
@@ -413,6 +434,8 @@ int main(void)
         TEST_CASE(a_slanted_quad_shrinks_toward_its_far_edge),
         TEST_CASE(a_quad_with_a_radius_loses_its_corners),
         TEST_CASE(a_smooth_image_wider_than_the_limit_is_not_drawn),
+        TEST_CASE(a_cover_radius_is_a_fixed_share_of_its_size),
+        TEST_CASE(a_drawn_cover_has_round_corners_and_a_filled_middle),
         TEST_CASE(a_radius_never_empties_a_thin_quad),
         TEST_CASE(every_pixel_comes_from_its_source_pixel),
         TEST_CASE(drawing_stays_inside_the_clip),

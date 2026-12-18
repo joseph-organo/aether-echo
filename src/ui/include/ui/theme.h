@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdbool.h>
+
 #include "gfx/color.h"
 #include "gfx/font.h"
 #include "gfx/rect.h"
@@ -28,6 +30,7 @@ typedef struct ThemeColors {
 typedef struct ThemeFonts {
     const Font *title;
     const Font *body;
+    const Font *list;
     const Font *small;
 } ThemeFonts;
 
@@ -43,6 +46,7 @@ typedef struct ThemeMetrics {
     int detail_gap;
     int status_icon_size;
     int status_height;
+    bool rounded_selection;
 } ThemeMetrics;
 
 typedef struct Theme {

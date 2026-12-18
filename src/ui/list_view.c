@@ -202,7 +202,7 @@ void list_view_restart_marquee(ListView *view, uint32_t now_ms)
 static TextStyle row_style(const ListView *view, bool selected, Color normal)
 {
     Color color = selected ? view->theme->colors.selection_text : normal;
-    return (TextStyle){.font = view->theme->fonts.body, .color = color};
+    return (TextStyle){.font = view->theme->fonts.list, .color = color};
 }
 
 static Row draw_chevron(const ListView *view, Canvas *canvas, Row row)
@@ -215,7 +215,7 @@ static Row draw_chevron(const ListView *view, Canvas *canvas, Row row)
     int width = 0;
     int height;
     uint32_t asset =
-        view->theme->fonts.body->ascent >= LARGE_TEXT_ASCENT ? ASSET_CHEVRON_LARGE : ASSET_CHEVRON;
+        view->theme->fonts.list->ascent >= LARGE_TEXT_ASCENT ? ASSET_CHEVRON_LARGE : ASSET_CHEVRON;
     asset_pack_size(asset, &width, &height);
     Rect area = {row.text.x + row.text.width - width, row.text.y, width, row.text.height};
     icon_draw(canvas, asset, area, color);
@@ -241,7 +241,7 @@ static Row draw_detail(const ListView *view, Canvas *canvas, Row row)
     }
     if (narrow) {
         const char *label = model->label(model->context, row.index);
-        int label_width = text_width(view->theme->fonts.body, label);
+        int label_width = text_width(view->theme->fonts.list, label);
         int room = row.text.width - label_width - view->theme->metrics.detail_gap;
         int smallest = row.text.width * NARROW_DETAIL_SHARE / PERCENT;
         int widest = room > smallest ? room : smallest;
@@ -270,6 +270,10 @@ static void draw_label(const ListView *view, Canvas *canvas, Row row, uint32_t n
 
 static void draw_selection(const ListView *view, Canvas *canvas, Rect area)
 {
+    if (!view->theme->metrics.rounded_selection) {
+        canvas_fill_rect(canvas, area, view->theme->colors.row_highlight);
+        return;
+    }
     int radius = area.height / 2;
     int margin = view->theme->metrics.padding / 2;
     Canvas visible = canvas_clipped(canvas, area);

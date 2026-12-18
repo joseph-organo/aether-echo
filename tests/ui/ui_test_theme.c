@@ -23,7 +23,7 @@ const Theme TEST_THEME = {
             .chevron = 0xC618,
             .row_highlight = 0x07FF,
         },
-    .fonts = {.title = &TINY_FONT, .body = &TINY_FONT, .small = &TINY_FONT},
+    .fonts = {.title = &TINY_FONT, .body = &TINY_FONT, .list = &TINY_FONT, .small = &TINY_FONT},
     .metrics =
         {
             .screen_width = TEST_SCREEN_WIDTH,

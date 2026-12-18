@@ -293,6 +293,18 @@ void image_draw_smooth(Canvas *canvas, Image image, Rect area, unsigned brightne
     }
 }
 
+int image_cover_radius(int size)
+{
+    return size * IMAGE_COVER_RADIUS_PERCENT / 100;
+}
+
+void image_draw_cover(Canvas *canvas, Image image, Rect area, unsigned brightness, Color background)
+{
+    image_draw_smooth(canvas, image, area, brightness);
+    canvas_round_corners(canvas, area, image_cover_radius(min_of(area.width, area.height)),
+                         background);
+}
+
 void image_fill_quad(Canvas *canvas, Quad quad, Color color)
 {
     int first = 0;

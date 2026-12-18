@@ -10,10 +10,9 @@
 #include "ui/theme.h"
 
 enum {
-    HOME_ART_WIDTH = 174,
-    HOME_ART_MIN_HEIGHT = 150,
-    HOME_ART_COVER_SIZE = 150,
-    HOME_ART_CORNER_RADIUS = 12,
+    HOME_ART_WIDTH = 194,
+    HOME_ART_MIN_HEIGHT = 170,
+    HOME_ART_COVER_SIZE = 170,
     HOME_ART_CYCLE_MS = 5000
 };
 

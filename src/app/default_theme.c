@@ -28,6 +28,7 @@ const Theme DEFAULT_THEME = {
         {
             .title = &FONT_ROBOTO_REGULAR_16,
             .body = &FONT_ROBOTO_REGULAR_16,
+            .list = &FONT_ROBOTO_REGULAR_20,
             .small = &FONT_ROBOTO_REGULAR_12,
         },
     .metrics =
@@ -36,7 +37,7 @@ const Theme DEFAULT_THEME = {
             .screen_height = HAL_DISPLAY_HEIGHT,
             .header_height = 24,
             .header_inset = 112,
-            .row_height = 24,
+            .row_height = 30,
             .padding = 10,
             .scrollbar_width = 3,
             .scrollbar_inset = 2,
@@ -52,14 +53,14 @@ enum {
 };
 
 enum {
-    MENU_ROW_HEIGHT = 30
+    MENU_ROW_HEIGHT = 34
 };
 
 Theme default_menu_theme(const Theme *base)
 {
     Theme theme = *base;
-    theme.fonts.body = &FONT_ROBOTO_REGULAR_20;
     theme.metrics.row_height = MENU_ROW_HEIGHT;
+    theme.metrics.rounded_selection = true;
     return theme;
 }
 

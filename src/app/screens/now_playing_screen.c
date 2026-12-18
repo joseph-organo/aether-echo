@@ -518,12 +518,13 @@ static void draw_cover(const NowPlayingScreen *now_playing, Canvas *canvas)
     Layout layout = layout_of(now_playing);
     int size = cover_size(now_playing);
     Rect area = {layout.cover_left, layout.cover_top, size, size};
+    Color background = now_playing->config.theme->colors.background;
     if (cover_feedback(now_playing, &asset)) {
-        image_draw_smooth(canvas, cover, area, COVER_FEEDBACK_BRIGHTNESS);
+        image_draw_cover(canvas, cover, area, COVER_FEEDBACK_BRIGHTNESS, background);
         icon_draw(canvas, asset, area, now_playing->config.theme->colors.text);
         return;
     }
-    image_draw_smooth(canvas, cover, area, IMAGE_BRIGHTNESS_FULL);
+    image_draw_cover(canvas, cover, area, IMAGE_BRIGHTNESS_FULL, background);
 }
 
 static Rect line_area(const Theme *theme, int top, int height)

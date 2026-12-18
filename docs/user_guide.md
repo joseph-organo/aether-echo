@@ -1,6 +1,6 @@
 # AETHER user guide
 
-AETHER is a replacement firmware for the Snowsky (FiiO) Echo music player (the full-size model, not the Echo Mini). It is a fork of AETHER by BasilSkyWalk. It has a Cover Flow album browser, a music library built on the player, favorites, playlists and an Up Next queue. It is not made or supported by FiiO.
+AETHER is a replacement firmware for the Snowsky (FiiO) Echo music player (the full-size model, not the Echo Mini). It is a fork of EchoPod by BasilSkyWalk. It has a Cover Flow browser, a music library built on the player, favorites, playlists and an Up Next queue. It is not made or supported by FiiO.
 
 Read `docs/known_issues.md` before you install. AETHER has been tested on one player so far.
 
@@ -42,18 +42,30 @@ If "Updating" flashes for under a second and FiiO's firmware comes back, the ins
 - Libraries of many thousands of tracks work; `docs/known_issues.md` lists the sizes tested so far.
 - AETHER keeps its own files in a hidden `/.echo` folder on the card, about 110 MB of them. Don't delete it unless you want the library rebuilt.
 
+## Finding your way around
+
+The main menu lists Music, Podcast, Audiobook and Settings, with the cover of what is playing on the right. Now Playing appears at the top once something is playing. When nothing is playing, the cover area slowly shows the covers of your albums.
+
+Music holds Cover Flow, Playlists, Artists, Albums, Genres and Favorites.
+
+Cover Flow shows covers in perspective. Settings → Display & Power → Cover Flow source chooses what it lists: All Songs (the default), Playlists, Artists, Albums, Genres or Favorites. On a song, Play starts it and carries on through your library from there. On a playlist, artist, genre or album, Play opens it. Holding Play on a song or album adds or removes its album from your favorites. In the Albums source the first tile is Random Album.
+
+Settings has five sections. Playback holds Shuffle, Repeat, Rescan Library and USB Mode. Audio holds Output, Gain, Equalizer, Filter and Balance. Bluetooth pairs and lists headphones. Display & Power holds Start Screen, Cover Flow source, Now Playing view, Brightness, Orientation, Screen Timeout, Auto Off and Language. Others holds Firmware, Key Test, Hardware Status and Boot & Fault Logs.
+
+Most settings are switches: press Play to go to the next value and it is saved straight away. Brightness, Filter and Balance are different. Press Play to start editing, change the value with the volume keys, press Play to keep it, or Back to cancel.
+
 ## Copying music over USB
 
 1. Connect the player. Two drives appear: internal storage and the SD card.
 2. Copy music to the SD card.
 3. **Eject both drives before you unplug.** If you unplug first, recent changes may be lost, and the player warns you.
-4. When music changed, the player rebuilds its library by itself. Copying other files doesn't trigger a rebuild. Settings → Rescan library rebuilds it on demand.
+4. When music changed, the player rebuilds its library by itself. Copying other files doesn't trigger a rebuild. Settings → Playback → Rescan Library rebuilds it on demand.
 
 ## Using the player as a USB DAC
 
 **Untested on a player so far** (see `docs/known_issues.md`). In this mode the player is a sound card for your computer or phone: their audio plays through the player's headphone outputs.
 
-1. On the player, Settings → USB mode → DAC.
+1. On the player, Settings → Playback → USB Mode → DAC.
 2. Plug in the USB cable. The player shows "USB DAC". No driver is needed on Windows 10 and later (phones need a USB-C adapter that passes data).
 3. On the computer, choose AETHER as the sound output (Windows: the speaker icon in the taskbar). The player shows the format, for example "Playing from computer · 48 kHz 24-bit".
 4. Use the computer's volume, the player's volume keys, or both. DAC mode has its own volume, separate from music: it starts at 30 of 50, the screen shows it ("48 kHz 24-bit · Volume 30"), holding Vol± changes it quickly, and the player remembers it for next time. Start low.

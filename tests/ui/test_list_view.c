@@ -186,6 +186,7 @@ static void the_selected_row_is_a_tab_with_a_flat_left_and_a_round_right_end(voi
     Theme theme = TEST_THEME;
     theme.metrics.row_height = 12;
     theme.metrics.padding = 2;
+    theme.metrics.rounded_selection = true;
     ListView view = list_of(1);
     view.theme = &theme;
     Canvas canvas = ui_test_canvas();
@@ -198,6 +199,22 @@ static void the_selected_row_is_a_tab_with_a_flat_left_and_a_round_right_end(voi
     CHECK_EQUAL(highlight, canvas_pixel_at(&canvas, right - 1, content.y + 6));
     CHECK(canvas_pixel_at(&canvas, right - 1, content.y) != highlight);
     CHECK_EQUAL(theme.colors.background, canvas_pixel_at(&canvas, right, content.y + 6));
+}
+
+static void the_selected_row_is_a_plain_bar_unless_the_theme_rounds_it(void)
+{
+    Theme theme = TEST_THEME;
+    theme.metrics.row_height = 12;
+    theme.metrics.padding = 2;
+    ListView view = list_of(1);
+    view.theme = &theme;
+    Canvas canvas = ui_test_canvas();
+    Rect content = theme_content_area(&theme);
+    list_view_draw(&view, &canvas, content, 100);
+    int right = content.x + content.width - 1;
+    CHECK_EQUAL(theme.colors.row_highlight, canvas_pixel_at(&canvas, 0, content.y));
+    CHECK_EQUAL(theme.colors.row_highlight, canvas_pixel_at(&canvas, right, content.y));
+    CHECK_EQUAL(theme.colors.row_highlight, canvas_pixel_at(&canvas, right, content.y + 11));
 }
 
 static void the_selected_row_is_one_flat_color(void)
@@ -311,6 +328,7 @@ int main(void)
         TEST_CASE(selecting_past_the_end_picks_the_last_item),
         TEST_CASE(the_selected_row_is_highlighted),
         TEST_CASE(the_scrollbar_appears_only_when_items_overflow),
+        TEST_CASE(the_selected_row_is_a_plain_bar_unless_the_theme_rounds_it),
         TEST_CASE(the_selected_row_is_one_flat_color),
         TEST_CASE(the_selected_row_is_a_tab_with_a_flat_left_and_a_round_right_end),
         TEST_CASE(the_scrollbar_thumb_sits_inset_without_a_track),
