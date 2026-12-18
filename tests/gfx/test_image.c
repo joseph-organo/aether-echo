@@ -101,6 +101,15 @@ static void a_radius_never_empties_a_thin_quad(void)
     CHECK(column_height(&canvas, 4) > 0 || column_height(&canvas, 5) > 0);
 }
 
+static void a_smooth_image_wider_than_the_limit_is_not_drawn(void)
+{
+    static Color wide[IMAGE_SMOOTH_MAX_WIDTH + 1];
+    Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
+    Image image = {wide, IMAGE_SMOOTH_MAX_WIDTH + 1, 1};
+    image_draw_smooth(&canvas, image, (Rect){0, 0, 4, 4}, IMAGE_BRIGHTNESS_FULL);
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 1, 1));
+}
+
 static Color sample(Image image, Quad quad, int x, int y)
 {
     int offset = x - quad.left;
@@ -403,6 +412,7 @@ int main(void)
         TEST_CASE(a_larger_quad_scales_the_image_up),
         TEST_CASE(a_slanted_quad_shrinks_toward_its_far_edge),
         TEST_CASE(a_quad_with_a_radius_loses_its_corners),
+        TEST_CASE(a_smooth_image_wider_than_the_limit_is_not_drawn),
         TEST_CASE(a_radius_never_empties_a_thin_quad),
         TEST_CASE(every_pixel_comes_from_its_source_pixel),
         TEST_CASE(drawing_stays_inside_the_clip),

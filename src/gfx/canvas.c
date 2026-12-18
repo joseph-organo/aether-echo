@@ -1,5 +1,9 @@
 #include "gfx/canvas.h"
 
+enum {
+    FILL_UNROLL = 4
+};
+
 static Color *pixel_address(const Canvas *canvas, int x, int y)
 {
     int column = x - canvas->bounds.x;
@@ -30,6 +34,19 @@ void canvas_clear(Canvas *canvas, Color color)
     canvas_fill_rect(canvas, canvas->clip, color);
 }
 
+static void fill_span(Color *row, int count, Color color)
+{
+    for (; count >= FILL_UNROLL; count -= FILL_UNROLL, row += FILL_UNROLL) {
+        row[0] = color;
+        row[1] = color;
+        row[2] = color;
+        row[3] = color;
+    }
+    for (; count > 0; count--) {
+        *row++ = color;
+    }
+}
+
 void canvas_fill_rect(Canvas *canvas, Rect area, Color color)
 {
     Rect visible = rect_intersection(canvas->clip, area);
@@ -37,10 +54,7 @@ void canvas_fill_rect(Canvas *canvas, Rect area, Color color)
         return;
     }
     for (int y = visible.y; y < visible.y + visible.height; y++) {
-        Color *row = pixel_address(canvas, visible.x, y);
-        for (int column = 0; column < visible.width; column++) {
-            row[column] = color;
-        }
+        fill_span(pixel_address(canvas, visible.x, y), visible.width, color);
     }
 }
 

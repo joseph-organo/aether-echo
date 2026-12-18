@@ -3,7 +3,8 @@
 #include "gfx/canvas.h"
 
 enum {
-    IMAGE_BRIGHTNESS_FULL = 32
+    IMAGE_BRIGHTNESS_FULL = 32,
+    IMAGE_SMOOTH_MAX_WIDTH = 128
 };
 
 typedef struct Image {

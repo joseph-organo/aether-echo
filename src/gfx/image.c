@@ -234,17 +234,17 @@ enum {
     FIXED_BITS = 16
 };
 
+static uint32_t blended[IMAGE_SMOOTH_MAX_WIDTH];
+
 static uint32_t spread(Color color)
 {
     uint32_t value = color;
     return (value | value << 16) & FIELDS;
 }
 
-static Color mix565(Color from, Color to, unsigned weight)
+static uint32_t mix_spread(uint32_t from, uint32_t to, unsigned weight)
 {
-    uint32_t mixed =
-        (spread(from) * (WEIGHT_MAX - weight) + spread(to) * weight) >> WEIGHT_BITS & FIELDS;
-    return (Color)(mixed | mixed >> 16);
+    return (from * (WEIGHT_MAX - weight) + to * weight) >> WEIGHT_BITS & FIELDS;
 }
 
 static int source_position(int index, int step, int limit)
@@ -256,6 +256,10 @@ static int source_position(int index, int step, int limit)
 
 void image_draw_smooth(Canvas *canvas, Image image, Rect area, unsigned brightness)
 {
+    if (image.width <= 0 || image.width > IMAGE_SMOOTH_MAX_WIDTH || image.height <= 0 ||
+        area.width <= 0 || area.height <= 0) {
+        return;
+    }
     Rect clip = canvas->clip;
     int top = max_of(area.y, clip.y);
     int bottom = min_of(area.y + area.height, clip.y + clip.height);
@@ -263,20 +267,28 @@ void image_draw_smooth(Canvas *canvas, Image image, Rect area, unsigned brightne
     int right = min_of(area.x + area.width, clip.x + clip.width);
     int step_x = (image.width << FIXED_BITS) / area.width;
     int step_y = (image.height << FIXED_BITS) / area.height;
+    int last_x = (image.width - 1) << FIXED_BITS;
+    int origin = step_x / 2 - (1 << (FIXED_BITS - 1)) + (left - area.x) * step_x;
     for (int y = top; y < bottom; y++) {
         int v = source_position(y - area.y, step_y, image.height);
         const Color *first = &image.pixels[(v >> FIXED_BITS) * image.width];
         const Color *second = v >> FIXED_BITS < image.height - 1 ? first + image.width : first;
         unsigned across_y = (unsigned)(v >> (FIXED_BITS - WEIGHT_BITS)) & (WEIGHT_MAX - 1);
+        for (int column = 0; column < image.width; column++) {
+            blended[column] = mix_spread(spread(first[column]), spread(second[column]), across_y);
+        }
         Color *target = pixel_address(canvas, left, y);
-        for (int x = left; x < right; x++, target++) {
-            int u = source_position(x - area.x, step_x, image.width);
+        int position = origin;
+        for (int x = left; x < right; x++, target++, position += step_x) {
+            int u = position < 0 ? 0 : (position > last_x ? last_x : position);
             int column = u >> FIXED_BITS;
             int next = column < image.width - 1 ? column + 1 : column;
             unsigned across_x = (unsigned)(u >> (FIXED_BITS - WEIGHT_BITS)) & (WEIGHT_MAX - 1);
-            Color color = mix565(mix565(first[column], first[next], across_x),
-                                 mix565(second[column], second[next], across_x), across_y);
-            *target = brightness == IMAGE_BRIGHTNESS_FULL ? color : mix565(0, color, brightness);
+            uint32_t mixed = mix_spread(blended[column], blended[next], across_x);
+            if (brightness != IMAGE_BRIGHTNESS_FULL) {
+                mixed = mix_spread(0, mixed, brightness);
+            }
+            *target = (Color)(mixed | mixed >> 16);
         }
     }
 }

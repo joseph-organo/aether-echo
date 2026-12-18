@@ -46,6 +46,21 @@ static void round_corners_paints_the_corners_and_keeps_the_middle(void)
     CHECK_EQUAL(PAINT, canvas_pixel_at(&canvas, 10, 10));
 }
 
+static void fills_of_every_width_cover_exactly_their_pixels(void)
+{
+    static Color row[24];
+    for (int width = 1; width <= 9; width++) {
+        for (int index = 0; index < 24; index++) {
+            row[index] = BACKGROUND;
+        }
+        Canvas canvas = canvas_make(row, (Rect){0, 0, 24, 1});
+        canvas_fill_rect(&canvas, (Rect){3, 0, width, 1}, PAINT);
+        for (int x = 0; x < 24; x++) {
+            CHECK_EQUAL(x >= 3 && x < 3 + width ? PAINT : BACKGROUND, row[x]);
+        }
+    }
+}
+
 static void round_corners_without_a_radius_change_nothing(void)
 {
     static Color square[20 * 20];
@@ -251,6 +266,7 @@ int main(void)
         TEST_CASE(fill_rect_outside_the_canvas_changes_nothing),
         TEST_CASE(round_corners_paints_the_corners_and_keeps_the_middle),
         TEST_CASE(round_corners_without_a_radius_change_nothing),
+        TEST_CASE(fills_of_every_width_cover_exactly_their_pixels),
         TEST_CASE(a_round_rect_without_a_radius_is_a_plain_rect),
         TEST_CASE(a_round_rect_cuts_its_corners_and_keeps_its_edges_and_middle),
         TEST_CASE(round_rect_corners_are_smoothed_and_mirrored),
