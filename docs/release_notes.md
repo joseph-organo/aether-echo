@@ -6,7 +6,7 @@
 - **New look:** a modern, rounded design with one typeface (Roboto) throughout. List text is 20 px everywhere. Only the main menu keeps the rounded highlight; other lists use a flat bar. Chevrons stay.
 - **Main menu:** Music, Podcast, Audiobook and Settings (Now Playing at the top once something is playing), with a large rounded cover on the right. It shows the playing cover, or slowly cycles through your album covers.
 - **Cover Flow:** rounded covers in perspective, a large title and a dimmer artist line. A new setting, Display & Power → Cover Flow source, lists All Songs (the default), Playlists, Artists, Albums, Genres or Favorites.
-- **Rounded covers everywhere:** Now Playing, the main menu and Cover Flow share one cover renderer and one corner radius.
+- **Rounded covers everywhere:** Now Playing, the main menu and Cover Flow share one cover renderer and one 6 px corner radius.
 - **Settings reorganised** into Playback, Audio, Bluetooth, Display & Power and Others. Most settings are switches that cycle when you press Play. Brightness, Filter and Balance are edited in place with the volume keys.
 - **New Bluetooth icon** in the status bar, drawn to match the other icons.
 - **Faster drawing:** cover scaling and rectangle fills use fewer instructions, and the screen-slide animation between screens is gone.

@@ -5,7 +5,7 @@
 enum {
     IMAGE_BRIGHTNESS_FULL = 32,
     IMAGE_SMOOTH_MAX_WIDTH = 128,
-    IMAGE_COVER_RADIUS_PERCENT = 8
+    IMAGE_COVER_RADIUS = 6
 };
 
 typedef struct Image {

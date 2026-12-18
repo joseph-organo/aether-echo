@@ -295,7 +295,7 @@ void image_draw_smooth(Canvas *canvas, Image image, Rect area, unsigned brightne
 
 int image_cover_radius(int size)
 {
-    return size * IMAGE_COVER_RADIUS_PERCENT / 100;
+    return min_of(IMAGE_COVER_RADIUS, size / 2);
 }
 
 void image_draw_cover(Canvas *canvas, Image image, Rect area, unsigned brightness, Color background)

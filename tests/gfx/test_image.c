@@ -110,11 +110,12 @@ static void a_smooth_image_wider_than_the_limit_is_not_drawn(void)
     CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 1, 1));
 }
 
-static void a_cover_radius_is_a_fixed_share_of_its_size(void)
+static void a_cover_radius_is_fixed_and_never_more_than_half_the_size(void)
 {
     CHECK_EQUAL(0, image_cover_radius(0));
-    CHECK_EQUAL(IMAGE_COVER_RADIUS_PERCENT * 100 / 100, image_cover_radius(100));
-    CHECK(image_cover_radius(170) > image_cover_radius(112));
+    CHECK_EQUAL(4, image_cover_radius(8));
+    CHECK_EQUAL(IMAGE_COVER_RADIUS, image_cover_radius(112));
+    CHECK_EQUAL(IMAGE_COVER_RADIUS, image_cover_radius(170));
 }
 
 static void a_drawn_cover_has_round_corners_and_a_filled_middle(void)
@@ -434,7 +435,7 @@ int main(void)
         TEST_CASE(a_slanted_quad_shrinks_toward_its_far_edge),
         TEST_CASE(a_quad_with_a_radius_loses_its_corners),
         TEST_CASE(a_smooth_image_wider_than_the_limit_is_not_drawn),
-        TEST_CASE(a_cover_radius_is_a_fixed_share_of_its_size),
+        TEST_CASE(a_cover_radius_is_fixed_and_never_more_than_half_the_size),
         TEST_CASE(a_drawn_cover_has_round_corners_and_a_filled_middle),
         TEST_CASE(a_radius_never_empties_a_thin_quad),
         TEST_CASE(every_pixel_comes_from_its_source_pixel),
