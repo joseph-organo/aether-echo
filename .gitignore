@@ -12,3 +12,4 @@ assets/fonts/noto-cjk/*.otf
 /s2.bin
 /slot*.bin
 echo-flash-*.bin
+*.patch
