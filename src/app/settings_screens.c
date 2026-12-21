@@ -23,7 +23,6 @@ enum {
     CHOICE_START,
     CHOICE_USB_MODE,
     CHOICE_LANGUAGE,
-    CHOICE_NOW_PLAYING_VIEW,
     CHOICE_COVER_FLOW_SOURCE,
     CHOICE_RESCAN,
     CHOICE_EQUALIZER
@@ -58,8 +57,6 @@ static const StringId START_OPTIONS[START_SCREEN_COUNT] = {
 static const StringId COVER_FLOW_SOURCE_OPTIONS[COVER_FLOW_SOURCE_COUNT] = {
     STR_MENU_ALL_SONGS, STR_MENU_PLAYLISTS, STR_MENU_ARTISTS,
     STR_MENU_ALBUMS,    STR_MENU_GENRES,    STR_MENU_FAVORITES};
-static const StringId NOW_PLAYING_VIEW_OPTIONS[NOW_PLAYING_VIEW_COUNT] = {
-    STR_SETTINGS_VIEW_LYRICS, STR_SETTINGS_VIEW_DETAILS};
 static const StringId LANGUAGE_OPTIONS[LANGUAGE_COUNT] = {
     STR_LANGUAGE_EN, STR_LANGUAGE_ZH, STR_LANGUAGE_JA, STR_LANGUAGE_KO, STR_LANGUAGE_DE,
     STR_LANGUAGE_FR, STR_LANGUAGE_ES, STR_LANGUAGE_IT, STR_LANGUAGE_PT, STR_LANGUAGE_NL,
@@ -280,17 +277,6 @@ static void choose_language(void *context, int index)
     toast_show(settings->toast, i18n_text(STR_LANGUAGE_RESTART), hal_clock_milliseconds());
 }
 
-static int current_now_playing_view(const void *context)
-{
-    return (int)settings_of(context)->now_playing_view;
-}
-
-static void choose_now_playing_view(void *context, int index)
-{
-    editable_settings(context)->now_playing_view = (NowPlayingView)index;
-    save(context);
-}
-
 static int current_cover_flow_source(const void *context)
 {
     return (int)settings_of(context)->cover_flow_source;
@@ -330,9 +316,6 @@ static const SettingChoice CHOICES[SETTINGS_CHOICE_COUNT] = {
                          current_usb_mode, choose_usb_mode, NULL, NULL},
     [CHOICE_LANGUAGE] = {STR_LANGUAGE_TITLE, LANGUAGE_OPTIONS, NULL, LANGUAGE_COUNT,
                          current_language, choose_language, NULL, NULL},
-    [CHOICE_NOW_PLAYING_VIEW] = {STR_SETTINGS_NOW_PLAYING_VIEW, NOW_PLAYING_VIEW_OPTIONS, NULL,
-                                 NOW_PLAYING_VIEW_COUNT, current_now_playing_view,
-                                 choose_now_playing_view, NULL, NULL},
     [CHOICE_COVER_FLOW_SOURCE] = {STR_SETTINGS_COVER_FLOW_SOURCE, COVER_FLOW_SOURCE_OPTIONS, NULL,
                                   COVER_FLOW_SOURCE_COUNT, current_cover_flow_source,
                                   choose_cover_flow_source, NULL, NULL},
@@ -435,8 +418,8 @@ static const uint8_t PLAYBACK_CHOICES[SETTINGS_PLAYBACK_COUNT] = {CHOICE_SHUFFLE
 static const uint8_t AUDIO_CHOICES[SETTINGS_AUDIO_COUNT] = {
     CHOICE_OUTPUT, CHOICE_GAIN, CHOICE_EQUALIZER, CHOICE_FILTER, CHOICE_BALANCE};
 static const uint8_t DISPLAY_CHOICES[SETTINGS_DISPLAY_COUNT] = {
-    CHOICE_START,       CHOICE_COVER_FLOW_SOURCE, CHOICE_NOW_PLAYING_VIEW, CHOICE_BRIGHTNESS,
-    CHOICE_ORIENTATION, CHOICE_TIMEOUT,           CHOICE_AUTO_OFF,         CHOICE_LANGUAGE};
+    CHOICE_START,   CHOICE_COVER_FLOW_SOURCE, CHOICE_BRIGHTNESS, CHOICE_ORIENTATION,
+    CHOICE_TIMEOUT, CHOICE_AUTO_OFF,          CHOICE_LANGUAGE};
 
 Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context, const Theme *theme)
 {

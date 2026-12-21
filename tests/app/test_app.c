@@ -42,10 +42,10 @@ enum {
     AUDIO_EQUALIZER = 2,
     DISPLAY_START = 0,
     DISPLAY_FLOW_SOURCE = 1,
-    DISPLAY_BRIGHTNESS = 3,
-    DISPLAY_ORIENTATION = 4,
-    DISPLAY_TIMEOUT = 5,
-    DISPLAY_LANGUAGE = 7,
+    DISPLAY_BRIGHTNESS = 2,
+    DISPLAY_ORIENTATION = 3,
+    DISPLAY_TIMEOUT = 4,
+    DISPLAY_LANGUAGE = 6,
     OTHERS_FIRMWARE = 0,
     OTHERS_HARDWARE = 1,
     OTHERS_DEBUG = 3,
@@ -1555,6 +1555,30 @@ static void cover_flow_starts_with_a_random_album(void)
     CHECK_EQUAL(1, status.place.number);
 }
 
+static void cover_flow_random_tile_plays_a_random_song_in_all_songs(void)
+{
+    start_app_with_library();
+    open_music_entry(MUSIC_COVER_FLOW_INDEX);
+    settle();
+    move_up(1);
+    settle();
+    CHECK(title_is("Cover Flow"));
+    tap(KEY_PLAY);
+    CHECK(title_is("Now Playing"));
+    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+}
+
+static void cover_flow_random_tile_plays_an_album_of_a_random_artist(void)
+{
+    start_cover_flow_with(FLOW_SOURCE_ARTISTS);
+    move_up(1);
+    settle();
+    tap(KEY_PLAY);
+    CHECK(title_is("Now Playing"));
+    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+    CHECK_EQUAL(1, app_player_status().place.number);
+}
+
 static void cover_flow_shows_every_song_by_default_and_plays_the_centre_one(void)
 {
     start_app_with_library();
@@ -2090,6 +2114,8 @@ int main(void)
         TEST_CASE(cover_flow_starts_at_the_playing_album),
         TEST_CASE(holding_play_in_cover_flow_toggles_a_favorite),
         TEST_CASE(cover_flow_starts_with_a_random_album),
+        TEST_CASE(cover_flow_random_tile_plays_a_random_song_in_all_songs),
+        TEST_CASE(cover_flow_random_tile_plays_an_album_of_a_random_artist),
         TEST_CASE(cover_flow_shows_every_song_by_default_and_plays_the_centre_one),
         TEST_CASE(cover_flow_moves_one_song_at_a_time_in_all_songs),
         TEST_CASE(cover_flow_artists_open_the_artist_albums),

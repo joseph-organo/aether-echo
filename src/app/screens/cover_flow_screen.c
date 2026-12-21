@@ -204,7 +204,7 @@ static void build_model(CoverFlowScreen *flow)
     const Library *library = flow->config.library;
     uint32_t count = 0;
     flow->source = flow->config.settings->cover_flow_source;
-    flow->lead = flow->source == FLOW_SOURCE_ALBUMS ? 1 : 0;
+    flow->lead = 1;
     flow->favorite_albums = NULL;
     if (flow->source == FLOW_SOURCE_ALBUMS) {
         flow->order = cover_flow_order_make(library);
@@ -325,7 +325,7 @@ static void refresh_text(CoverFlowScreen *flow, bool force)
     }
     if (is_random(flow, center)) {
         StringBuilder title = string_builder_make(flow->title, sizeof flow->title);
-        string_builder_append(&title, i18n_text(STR_MENU_RANDOM_ALBUM));
+        string_builder_append(&title, i18n_text(STR_MENU_RANDOM));
         StringBuilder hint = string_builder_make(flow->artist, sizeof flow->artist);
         string_builder_append(&hint, i18n_text(STR_MENU_PLAY_ANY_ALBUM));
     } else {
@@ -374,10 +374,10 @@ static int playing_position(const CoverFlowScreen *flow)
         if (flow->source == FLOW_SOURCE_ALL_SONGS &&
             library_read_index(library, LIBRARY_TITLE_ORDER, (uint32_t)index, &value) &&
             value == status.track) {
-            return index;
+            return index + flow->lead;
         }
         if (flow->source == FLOW_SOURCE_FAVORITES && flow->favorite_albums[index] == track.album) {
-            return index;
+            return index + flow->lead;
         }
     }
     if (flow->source == FLOW_SOURCE_ALBUMS &&
@@ -385,10 +385,10 @@ static int playing_position(const CoverFlowScreen *flow)
         return (int)found + flow->lead;
     }
     if (flow->source == FLOW_SOURCE_ARTISTS && track.artist < flow->item_count) {
-        return track.artist;
+        return track.artist + flow->lead;
     }
     if (flow->source == FLOW_SOURCE_GENRES && track.genre < flow->item_count) {
-        return track.genre;
+        return track.genre + flow->lead;
     }
     return NO_POSITION;
 }
@@ -398,27 +398,16 @@ static void move_target(CoverFlowScreen *flow, int delta)
     flow->target = max_of(0, min_of(flow->count - 1, flow->target + delta));
 }
 
-static ScreenAction play_random(CoverFlowScreen *flow)
+static bool tile_item(const CoverFlowScreen *flow, int index, BrowseQuery *parent, BrowseItem *item)
 {
-    Random random = random_seeded(hal_clock_microseconds());
-    uint32_t pick = random_below(&random, flow->order.count);
-    uint16_t album = LIBRARY_NONE;
-    BrowseQuery child;
-    BrowseItem item = {.kind = BROWSE_ITEM_ALBUM, .group = LIBRARY_ALBUMS, .index = 0};
-    if (!cover_flow_order_album(flow->config.library, flow->order, pick, &album)) {
-        return screen_action_none();
+    *parent = source_query(flow->source);
+    if (flow->source == FLOW_SOURCE_ALBUMS || flow->source == FLOW_SOURCE_FAVORITES) {
+        *item = (BrowseItem){
+            .kind = BROWSE_ITEM_ALBUM, .group = LIBRARY_ALBUMS, .index = item_album(flow, index)};
+        *parent = browse_root_query(BROWSE_ALBUMS);
+        return true;
     }
-    item.index = album;
-    PlayerListStart start = {.position = 0, .seed = random_next(&random), .in_order = true};
-    if (!browse_child(browse_root_query(BROWSE_ALBUMS), item, &child)) {
-        return screen_action_none();
-    }
-    start.source = child;
-    if (!player_play_from(flow->config.player, start)) {
-        return screen_action_none();
-    }
-    flow->target = (int)pick + 1;
-    return screen_action_push(flow->config.browse->config.now_playing);
+    return browse_item(flow->config.library, *parent, (uint32_t)index, item);
 }
 
 static ScreenAction play_track(CoverFlowScreen *flow, int index)
@@ -433,9 +422,47 @@ static ScreenAction play_track(CoverFlowScreen *flow, int index)
     return screen_action_push(flow->config.browse->config.now_playing);
 }
 
+static ScreenAction play_random(CoverFlowScreen *flow)
+{
+    Random random = random_seeded(hal_clock_microseconds());
+    int pick = (int)random_below(&random, (uint32_t)flow->item_count);
+    BrowseQuery parent;
+    BrowseQuery child;
+    BrowseItem item;
+    LibraryGroup group;
+    uint16_t album = LIBRARY_NONE;
+    flow->target = pick + flow->lead;
+    if (flow->source == FLOW_SOURCE_ALL_SONGS) {
+        return play_track(flow, pick);
+    }
+    if (!tile_item(flow, pick, &parent, &item)) {
+        return screen_action_none();
+    }
+    if (flow->source == FLOW_SOURCE_ARTISTS || flow->source == FLOW_SOURCE_GENRES) {
+        if (!library_read_group(flow->config.library, item.group, item.index, &group) ||
+            group.link_count == 0 ||
+            !library_read_index(flow->config.library, LIBRARY_LINKS,
+                                group.first_link + random_below(&random, group.link_count),
+                                &album)) {
+            return screen_action_none();
+        }
+        item = (BrowseItem){.kind = BROWSE_ITEM_ALBUM, .group = LIBRARY_ALBUMS, .index = album};
+        parent = browse_root_query(BROWSE_ALBUMS);
+    }
+    PlayerListStart start = {.position = 0, .seed = random_next(&random), .in_order = true};
+    if (!browse_child(parent, item, &child)) {
+        return screen_action_none();
+    }
+    start.source = child;
+    if (!player_play_from(flow->config.player, start)) {
+        return screen_action_none();
+    }
+    return screen_action_push(flow->config.browse->config.now_playing);
+}
+
 static ScreenAction open_tile(CoverFlowScreen *flow)
 {
-    BrowseQuery parent = source_query(flow->source);
+    BrowseQuery parent;
     BrowseQuery child;
     BrowseItem item;
     int index = item_index(flow, flow->target);
@@ -448,14 +475,7 @@ static ScreenAction open_tile(CoverFlowScreen *flow)
     if (flow->source == FLOW_SOURCE_ALL_SONGS) {
         return play_track(flow, index);
     }
-    if (flow->source == FLOW_SOURCE_ALBUMS || flow->source == FLOW_SOURCE_FAVORITES) {
-        item = (BrowseItem){
-            .kind = BROWSE_ITEM_ALBUM, .group = LIBRARY_ALBUMS, .index = item_album(flow, index)};
-        parent = browse_root_query(BROWSE_ALBUMS);
-    } else if (!browse_item(flow->config.library, parent, (uint32_t)index, &item)) {
-        return screen_action_none();
-    }
-    if (!browse_child(parent, item, &child)) {
+    if (!tile_item(flow, index, &parent, &item) || !browse_child(parent, item, &child)) {
         return screen_action_none();
     }
     Screen *screen = browse_pool_open(flow->config.browse, 0, child);

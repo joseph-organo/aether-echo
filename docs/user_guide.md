@@ -48,11 +48,13 @@ The main menu lists Music, Podcast, Audiobook and Settings, with the cover of wh
 
 Music holds Cover Flow, Playlists, Artists, Albums, Genres and Favorites.
 
-Cover Flow shows covers in perspective. Settings → Display & Power → Cover Flow source chooses what it lists: All Songs (the default), Playlists, Artists, Albums, Genres or Favorites. On a song, Play starts it and carries on through your library from there. On a playlist, artist, genre or album, Play opens it. Holding Play on a song or album adds or removes its album from your favorites. In the Albums source the first tile is Random Album.
+Cover Flow shows covers in perspective. Settings → Display & Power → Cover Flow source chooses what it lists: All Songs (the default), Playlists, Artists, Albums, Genres or Favorites. On a song, Play starts it and carries on through your library from there. On a playlist, artist, genre or album, Play opens it. Holding Play on a song or album adds or removes its album from your favorites. The first tile of every source is Random: Play on it starts something at random from what you are looking at, a song in All Songs, otherwise an album or playlist.
 
-Settings has five sections. Playback holds Shuffle, Repeat, Rescan Library and USB Mode. Audio holds Output, Gain, Equalizer, Filter and Balance. Bluetooth pairs and lists headphones. Display & Power holds Start Screen, Cover Flow source, Now Playing view, Brightness, Orientation, Screen Timeout, Auto Off and Language. Others holds Firmware, Key Test, Hardware Status and Boot & Fault Logs.
+Settings has five sections. Playback holds Shuffle, Repeat, Rescan Library and USB Mode. Audio holds Output, Gain, Equalizer, Filter and Balance. Bluetooth pairs and lists headphones. Display & Power holds Start Screen, Cover Flow source, Brightness, Orientation, Screen Timeout, Auto Off and Language. Others holds Firmware, Key Test, Hardware Status and Boot & Fault Logs.
 
 Most settings are switches: press Play to go to the next value and it is saved straight away. Brightness, Filter and Balance are different. Press Play to start editing, change the value with the volume keys, press Play to keep it, or Back to cancel.
+
+When a song has synced lyrics, Now Playing shows three centred lyric lines (the previous, the current and the next) above the song name, then the artist and album, then the file type with its sample rate, bitrate and place in the list. Songs without lyrics show the song details instead.
 
 ## Copying music over USB
 

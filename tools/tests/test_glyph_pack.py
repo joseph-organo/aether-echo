@@ -117,6 +117,19 @@ class BuildFaceTest(unittest.TestCase):
         spec = {"name": "missing", "file": "nowhere/Missing.otf", "size": 16}
         self.assertIsNone(glyph_pack.build_face(spec, {ord("A")}, ASSETS_DIRECTORY))
 
+    def test_a_face_can_take_glyphs_from_an_extra_font(self):
+        spec = {"name": "latin", "file": "inter/Inter-Regular.ttf", "size": 20,
+                "extra": [{"file": "aether-icons/AetherIcons.ttf", "ranges": [[0x2605, 0x2605]]}]}
+        face = glyph_pack.build_face(spec, {ord("H")}, ASSETS_DIRECTORY)
+        glyphs = glyph_pack.read_face(face.blob)
+        self.assertEqual([ord("H"), 0x2605], sorted(glyphs))
+
+    def test_the_list_face_has_the_favorite_star(self):
+        config = json.loads((ASSETS_DIRECTORY / "glyph_pack.json").read_text())
+        spec = next(face for face in config["faces"] if face["name"] == "roboto_regular_20")
+        face = glyph_pack.build_face(spec, glyph_pack.face_characters(config, spec), ASSETS_DIRECTORY)
+        self.assertIn(0x2605, glyph_pack.read_face(face.blob))
+
     def test_rendering_matches_the_built_in_fonts(self):
         spec = {"name": "latin", "file": "inter/Inter-Regular.ttf", "size": 16}
         face = glyph_pack.build_face(spec, {ord("H")}, ASSETS_DIRECTORY)

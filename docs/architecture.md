@@ -111,7 +111,7 @@ The CMake targets enforce these rules. Each module exposes only its own `include
 ## Cover Flow
 
 - Centered on the 480×222 panel layout. Center cover is 112×112 px; side trapezoids fade and perspective-scale smoothly.
-- Position 0 features a "Random album" tile; music albums occupy indices 1 and upward.
+- Position 0 is a "Random" tile in every source; the items of the chosen source occupy indices 1 and upward.
 
 ## Rendering
 

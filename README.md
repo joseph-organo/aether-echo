@@ -42,7 +42,7 @@ cmake --preset release
 cmake --build --preset release
 ```
 
-This writes `build/release/ECHOV410.IMG`. The `device` preset builds the same image with the developer Diagnostics rows. `docs/device_installation.md` covers installing builds during development.
+This writes `build/release/ECHOV410.IMG`. The release image shows its version (v1.0.0) in Settings → Others → Firmware, and the `device` image shows the git commit instead. The version comes from `ECHO_FIRMWARE_VERSION` in `platform/device/CMakeLists.txt`. The `device` preset builds the same image with the developer Diagnostics rows. `docs/device_installation.md` covers installing builds during development.
 
 ## Use your music library in the simulator
 

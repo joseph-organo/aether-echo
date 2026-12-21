@@ -192,7 +192,14 @@ target_link_options(echo_rescan_overlay PRIVATE
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/echo_rescan_overlay.map
 )
 
-set(ECHO_FIRMWARE_VERSION "0.9.1" CACHE STRING "major.minor.patch written to the image header")
+set(ECHO_FIRMWARE_VERSION "1.0.0" CACHE STRING "major.minor.patch written to the image header")
+set(ECHO_BUILD_TAG "" CACHE STRING "text of at most 8 characters shown on the Firmware screen; empty means v<version> for a release build and the short git commit otherwise")
+set(ECHO_BUILD_TAG_ARGUMENTS "")
+if(ECHO_BUILD_TAG)
+    set(ECHO_BUILD_TAG_ARGUMENTS --build-tag ${ECHO_BUILD_TAG})
+elseif(ECHO_RELEASE)
+    set(ECHO_BUILD_TAG_ARGUMENTS --build-tag v${ECHO_FIRMWARE_VERSION})
+endif()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(ECHO_DEVICE_IMAGE ${CMAKE_BINARY_DIR}/ECHOV${ECHO_IMAGE_NUMBER}.IMG)
 set(ECHO_GLYPH_FACE_ARGUMENTS "")
@@ -203,6 +210,7 @@ endforeach()
 add_custom_target(echo_device_image ALL
     COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/make_image.py
         --version ${ECHO_FIRMWARE_VERSION}
+        ${ECHO_BUILD_TAG_ARGUMENTS}
         --elf $<TARGET_FILE:echo_device>
         --overlay $<TARGET_FILE:echo_rescan_overlay>
         --core1-mp3 ${ECHO_CORE1_MP3_BINARY}

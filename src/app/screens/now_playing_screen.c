@@ -32,8 +32,11 @@ enum {
     PROGRESS_HEIGHT = 6,
     TIME_SLOT_WIDTH = 48,
     LANDSCAPE_BOTTOM_MARGIN = 6,
-    INFO_GAP = 10,
-    INFO_SIDE_GAP = 12,
+    LYRICS_TOP = 32,
+    LYRICS_TITLE_TOP = 108,
+    LYRICS_BYLINE_TOP = 130,
+    LYRICS_FORMAT_TOP = 154,
+    BYLINE_CAPACITY = 2 * NOW_PLAYING_TEXT_CAPACITY + 8,
     TIME_CAPACITY = 16,
     COVER_FEEDBACK_BRIGHTNESS = 19,
     STATUS_CAPACITY = 64,
@@ -558,28 +561,20 @@ static void draw_right_aligned(Canvas *canvas, TextStyle style, Rect area, const
 
 static bool lyrics_mode(const NowPlayingScreen *now_playing)
 {
-    NowPlayingView view = now_playing->config.settings != NULL
-                              ? now_playing->config.settings->now_playing_view
-                              : NOW_PLAYING_LYRICS;
-    return view == NOW_PLAYING_LYRICS && !theme_is_portrait(now_playing->config.theme) &&
-           lyrics_view_ready(now_playing->lyrics);
+    return !theme_is_portrait(now_playing->config.theme) && lyrics_view_ready(now_playing->lyrics);
 }
 
 static void draw_lyrics(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     const Theme *theme = now_playing->config.theme;
     const LyricsView *lyrics = now_playing->lyrics;
-    int top = layout_of(now_playing).cover_top;
-    for (int row = 0; row < LYRICS_VIEW_ROWS; row++) {
-        int distance = row > LYRICS_VIEW_CURRENT_ROW ? row - LYRICS_VIEW_CURRENT_ROW
-                                                     : LYRICS_VIEW_CURRENT_ROW - row;
-        Color color = distance == 0   ? theme->colors.text
-                      : distance == 1 ? theme->colors.text_secondary
-                                      : theme->colors.text_tertiary;
+    for (int offset = -1; offset <= 1; offset++) {
+        Color color = offset == 0 ? theme->colors.text : theme->colors.text_secondary;
         TextStyle style = {.font = theme->fonts.body, .color = color};
-        Label label = {column_area(now_playing, top + row * TEXT_LINE_HEIGHT, TEXT_LINE_HEIGHT),
-                       lyrics->rows[row]};
-        if (distance == 0) {
+        Label label = {column_area(now_playing, LYRICS_TOP + (offset + 1) * TEXT_LINE_HEIGHT,
+                                   TEXT_LINE_HEIGHT),
+                       lyrics->rows[LYRICS_VIEW_CURRENT_ROW + offset]};
+        if (offset == 0) {
             draw_scrolling_line(now_playing, canvas, label, style, true, lyrics->changed_ms);
         } else {
             label_draw(canvas, style, centered_if(true, style.font, label));
@@ -587,39 +582,27 @@ static void draw_lyrics(const NowPlayingScreen *now_playing, Canvas *canvas)
     }
 }
 
-static void draw_lyrics_info(const NowPlayingScreen *now_playing, Canvas *canvas)
+static void draw_lyrics_text(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     const Theme *theme = now_playing->config.theme;
-    TextStyle style = {.font = theme->fonts.small, .color = theme->colors.text_secondary};
-    Layout layout = layout_of(now_playing);
-    Rect row = column_area(now_playing,
-                           layout.cover_top + LYRICS_VIEW_ROWS * TEXT_LINE_HEIGHT + INFO_GAP,
-                           SMALL_LINE_HEIGHT);
+    TextStyle title = {.font = theme->fonts.title, .color = theme->colors.text};
+    TextStyle byline = {.font = theme->fonts.body, .color = theme->colors.text_secondary};
+    draw_text_line(now_playing, canvas,
+                   (Label){column_area(now_playing, LYRICS_TITLE_TOP, TEXT_LINE_HEIGHT), now_playing->title},
+                   title);
+    Rect row = column_area(now_playing, LYRICS_BYLINE_TOP, TEXT_LINE_HEIGHT);
     if (now_playing->scrubbing) {
-        label_draw(canvas, style,
-                   centered_if(true, style.font,
-                               (Label){row, i18n_text(STR_MENU_SEEKING_HINT)}));
+        label_draw(canvas, byline, (Label){.area = row, .text = i18n_text(STR_MENU_SEEKING_HINT)});
         return;
     }
-    char side[STATUS_CAPACITY];
-    StringBuilder builder = string_builder_make(side, sizeof side);
-    if (now_playing->artist[0] != '\0') {
-        string_builder_append(&builder, now_playing->artist);
+    char text[BYLINE_CAPACITY];
+    StringBuilder builder = string_builder_make(text, sizeof text);
+    string_builder_append(&builder, now_playing->artist);
+    if (now_playing->artist[0] != '\0' && now_playing->album[0] != '\0') {
+        string_builder_append(&builder, SEPARATOR);
     }
-    if (now_playing->status.place.total != 0) {
-        if (now_playing->artist[0] != '\0') {
-            string_builder_append(&builder, SEPARATOR);
-        }
-        append_position(&builder, &now_playing->status);
-    }
-    int side_width = text_width(style.font, side);
-    int most = row.width * 3 / 5;
-    side_width = side_width < most ? side_width : most;
-    draw_right_aligned(canvas, style,
-                       (Rect){row.x + row.width - side_width, row.y, side_width, row.height}, side);
-    Rect title_area = {row.x, row.y, row.width - side_width - INFO_SIDE_GAP, row.height};
-    draw_scrolling_line(now_playing, canvas, (Label){title_area, now_playing->title}, style,
-                        false, now_playing->text_changed_ms);
+    string_builder_append(&builder, now_playing->album);
+    draw_text_line(now_playing, canvas, (Label){row, text}, byline);
 }
 
 static void draw_track_text(const NowPlayingScreen *now_playing, Canvas *canvas)
@@ -710,7 +693,7 @@ static void draw_outline(Canvas *canvas, Rect area, Color color)
                      color);
 }
 
-static void draw_format(const NowPlayingScreen *now_playing, Canvas *canvas)
+static void draw_format(const NowPlayingScreen *now_playing, Canvas *canvas, int top)
 {
     const Theme *theme = now_playing->config.theme;
     HalAudioFormat format = now_playing->status.format;
@@ -719,9 +702,9 @@ static void draw_format(const NowPlayingScreen *now_playing, Canvas *canvas)
         return;
     }
     TextStyle style = {.font = theme->fonts.small, .color = theme->colors.text_secondary};
-    Rect row = column_area(now_playing, layout_of(now_playing).format_top, SMALL_LINE_HEIGHT);
+    Rect row = column_area(now_playing, top, SMALL_LINE_HEIGHT);
     int codec_width = text_width(style.font, codec) + 2 * CODEC_PADDING;
-    char stream[STATUS_CAPACITY];
+    char stream[STATUS_CAPACITY] = "";
     now_playing_stream_text(format, stream, sizeof stream);
     if (!layout_of(now_playing).centered) {
         char detail[STATUS_CAPACITY];
@@ -733,7 +716,9 @@ static void draw_format(const NowPlayingScreen *now_playing, Canvas *canvas)
             }
             StringBuilder joined = string_builder_make(stream + stream_len,
                                                        sizeof stream - stream_len);
-            string_builder_append(&joined, SEPARATOR);
+            if (stream_len > 0) {
+                string_builder_append(&joined, SEPARATOR);
+            }
             string_builder_append(&joined, detail);
         }
     }
@@ -794,10 +779,11 @@ static void draw(void *context, Canvas *canvas)
     draw_cover(now_playing, canvas);
     if (lyrics_mode(now_playing)) {
         draw_lyrics(now_playing, canvas);
-        draw_lyrics_info(now_playing, canvas);
+        draw_lyrics_text(now_playing, canvas);
+        draw_format(now_playing, canvas, LYRICS_FORMAT_TOP);
     } else {
         draw_track_text(now_playing, canvas);
-        draw_format(now_playing, canvas);
+        draw_format(now_playing, canvas, layout_of(now_playing).format_top);
         draw_details(now_playing, canvas);
     }
     draw_progress(now_playing, canvas);

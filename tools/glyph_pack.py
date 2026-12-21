@@ -143,14 +143,22 @@ def build_face(spec, codepoints, font_directory):
     path = font_directory / spec["file"]
     if not path.exists():
         return None
-    font = font_build.load_font(path, spec["size"])
-    glyphs, dropped = [], []
-    for codepoint in covered(path, codepoints):
-        glyph = font_build.render_glyph(font, codepoint)
-        if (glyph.width * glyph.height + 1) // 2 > MAX_BITMAP_BYTES:
-            dropped.append(codepoint)
-        else:
-            glyphs.append(glyph)
+    sources = [(path, codepoints)]
+    for extra in spec.get("extra", []):
+        sources.append((font_directory / extra["file"], set_characters({"ranges": extra["ranges"]})))
+    glyphs, dropped, seen = [], [], set()
+    for source, wanted in sources:
+        font = font_build.load_font(source, spec["size"])
+        for codepoint in covered(source, wanted):
+            if codepoint in seen:
+                continue
+            seen.add(codepoint)
+            glyph = font_build.render_glyph(font, codepoint)
+            if (glyph.width * glyph.height + 1) // 2 > MAX_BITMAP_BYTES:
+                dropped.append(codepoint)
+            else:
+                glyphs.append(glyph)
+    glyphs.sort(key=lambda glyph: glyph.codepoint)
     return Face(spec["name"], pack_glyphs(glyphs), len(glyphs), dropped)
 
 
