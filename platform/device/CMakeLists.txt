@@ -192,7 +192,7 @@ target_link_options(echo_rescan_overlay PRIVATE
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/echo_rescan_overlay.map
 )
 
-set(ECHO_FIRMWARE_VERSION "1.0.0" CACHE STRING "major.minor.patch written to the image header")
+set(ECHO_FIRMWARE_VERSION "1.0.0")
 set(ECHO_BUILD_TAG "" CACHE STRING "text of at most 8 characters shown on the Firmware screen; empty means v<version> for a release build and the short git commit otherwise")
 set(ECHO_BUILD_TAG_ARGUMENTS "")
 if(ECHO_BUILD_TAG)
