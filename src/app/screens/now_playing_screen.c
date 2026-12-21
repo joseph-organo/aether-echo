@@ -1,7 +1,6 @@
 #include "now_playing_screen.h"
 
 #include <stddef.h>
-#include <string.h>
 
 #include "core/format.h"
 #include "core/i18n.h"
