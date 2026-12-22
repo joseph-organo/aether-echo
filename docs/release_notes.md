@@ -1,6 +1,6 @@
 # AETHER release notes
 
-## 1.0.0 (first full release)
+## [1.0.0] - 2026-12-22
 
 ### New
 - **Version 1.0.0.** Settings → Others → Firmware shows v1.0.0 on the release image, and the short git commit on the developer image.
