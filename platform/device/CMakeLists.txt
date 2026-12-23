@@ -141,7 +141,7 @@ set_target_properties(echo_device PROPERTIES
     LINK_DEPENDS ${ECHO_DEVICE_LINKER_SCRIPT}
 )
 set_source_files_properties(board/libc.c board/startup.c PROPERTIES
-    COMPILE_OPTIONS "-fno-builtin;-fno-tree-loop-distribute-patterns"
+    COMPILE_OPTIONS "-fno-builtin;-fno-tree-loop-distribute-patterns;-fno-lto"
 )
 if(CMAKE_CROSSCOMPILING)
     set_source_files_properties(
@@ -191,6 +191,30 @@ target_link_options(echo_rescan_overlay PRIVATE
     -Wl,--allow-multiple-definition
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/echo_rescan_overlay.map
 )
+
+if(ECHO_LTO)
+    set(ECHO_KEPT_SYMBOLS
+        board_systick_handler
+        device_fault_handler
+        covers_open
+        hash_update
+        library_album_key
+        library_count
+        library_open
+        library_read_album
+        library_read_string
+        library_read_track
+        spoken_kind_of
+        utf8_next
+    )
+    target_link_options(echo_device PRIVATE -flto -flto-partition=one)
+    foreach(symbol ${ECHO_KEPT_SYMBOLS})
+        target_link_options(echo_device PRIVATE -Wl,--require-defined=${symbol})
+    endforeach()
+    foreach(program echo_core1 echo_core1_mp3 echo_core1_aac echo_core1_opus echo_rescan_overlay)
+        target_link_options(${program} PRIVATE -fno-lto)
+    endforeach()
+endif()
 
 set(ECHO_FIRMWARE_VERSION "1.0.0")
 set(ECHO_BUILD_TAG "" CACHE STRING "text of at most 8 characters shown on the Firmware screen; empty means v<version> for a release build and the short git commit otherwise")

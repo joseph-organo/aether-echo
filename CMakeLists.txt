@@ -20,6 +20,8 @@ set(ECHO_IMAGE_NUMBER 410 CACHE STRING "nnn in ECHOVnnn.IMG, 100 to 498 (FiiO's 
 option(ECHO_RELEASE "Leave the developer-only Diagnostics rows out of the build" OFF)
 set(ECHO_APP_RAM_BUDGET_BYTES 131072 CACHE STRING "Static RAM budget for src/ on the device")
 
+option(ECHO_LTO "Link-time optimisation for the player's main firmware" ON)
+
 include(cmake/project_options.cmake)
 
 add_subdirectory(src)
@@ -31,6 +33,25 @@ endif()
 
 if(ECHO_BUILD_DEVICE)
     add_subdirectory(platform/device)
+endif()
+
+if(CMAKE_CROSSCOMPILING AND ECHO_BUILD_DEVICE AND ECHO_LTO)
+    foreach(target
+        echo_device
+        echo_app
+        echo_core
+        echo_device_logic
+        echo_dsp
+        echo_fonts
+        echo_gfx
+        echo_library
+        echo_playback
+        echo_settings
+        echo_sound
+        echo_ui
+    )
+        target_compile_options(${target} PRIVATE -flto -ffat-lto-objects)
+    endforeach()
 endif()
 
 if(ECHO_BUILD_TESTS)
