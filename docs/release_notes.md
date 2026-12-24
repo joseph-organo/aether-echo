@@ -1,5 +1,13 @@
 # AETHER release notes
 
+## [1.0.1] - Unreleased
+
+### Changed
+- The main firmware is built with link-time optimisation, which makes its code about 8 KB smaller. Features are unchanged. Configure with `-DECHO_LTO=OFF` to build without it.
+
+### Fixed
+- The main menu and Cover Flow now follow a change of screen orientation without a restart.
+
 ## [1.0.0] - 2026-12-22
 
 ### New
