@@ -216,7 +216,7 @@ if(ECHO_LTO)
     endforeach()
 endif()
 
-set(ECHO_FIRMWARE_VERSION "1.0.0")
+set(ECHO_FIRMWARE_VERSION "1.0.1")
 set(ECHO_BUILD_TAG "" CACHE STRING "text of at most 8 characters shown on the Firmware screen; empty means v<version> for a release build and the short git commit otherwise")
 set(ECHO_BUILD_TAG_ARGUMENTS "")
 if(ECHO_BUILD_TAG)
