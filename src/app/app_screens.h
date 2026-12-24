@@ -117,3 +117,4 @@ Screen *app_screens_build_menu(MenuScreen *menu, const char *title, const MenuIt
                                int count, const Theme *theme);
 void diagnostics_menu_build(AppScreens *screens, AppOptions *options, const Theme *theme);
 int app_screens_start_path(AppScreens *screens, StartScreen start, Screen **path);
+void app_screens_follow_theme(AppScreens *screens, const Theme *theme);

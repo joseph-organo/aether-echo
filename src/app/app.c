@@ -174,6 +174,7 @@ static void follow_orientation(void)
 {
     if (app.settings.settings.orientation != app.shown_orientation) {
         apply_orientation();
+        app_screens_follow_theme(&app.screens, &app.theme);
     }
 }
 

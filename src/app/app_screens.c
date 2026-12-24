@@ -204,6 +204,12 @@ static void build_home(AppScreens *screens, AppScreensContext context)
     menu_screen_init(&screens->home, home);
 }
 
+void app_screens_follow_theme(AppScreens *screens, const Theme *theme)
+{
+    screens->home_theme = default_menu_theme(theme);
+    screens->cover_flow_theme = default_cover_flow_theme(theme);
+}
+
 Screen *app_screens_init(AppScreens *screens, AppScreensContext context)
 {
     const Theme *theme = context.theme;
