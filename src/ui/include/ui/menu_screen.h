@@ -33,12 +33,19 @@ typedef struct MenuPanel {
     void *context;
 } MenuPanel;
 
+typedef struct MenuCard {
+    int height;
+    void (*draw)(void *context, Canvas *canvas, Rect area, bool selected);
+    void *context;
+} MenuCard;
+
 typedef struct MenuConfig {
     const char *title;
     const MenuItem *items;
     int item_count;
     const Theme *theme;
     MenuPanel panel;
+    MenuCard card;
 } MenuConfig;
 
 typedef struct MenuScreen {

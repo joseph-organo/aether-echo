@@ -17,6 +17,12 @@ static bool is_shown(const MenuItem *item)
     return item->shown == NULL || item->shown(item->shown_context);
 }
 
+static bool card_shown(const MenuScreen *menu)
+{
+    return menu->config.card.draw != NULL && theme_is_portrait(menu->config.theme) &&
+           is_shown(&menu->config.items[0]);
+}
+
 static int item_count(const void *context)
 {
     const MenuScreen *menu = context;
@@ -30,8 +36,9 @@ static int item_count(const void *context)
 static const MenuItem *shown_item(const MenuScreen *menu, int position)
 {
     int remaining = position;
-    for (int index = 0; index < menu->config.item_count; index++) {
-        const MenuItem *item = &menu->config.items[index];
+    int first = card_shown(menu) ? 1 : 0;
+    for (int step = 0; step < menu->config.item_count; step++) {
+        const MenuItem *item = &menu->config.items[(first + step) % menu->config.item_count];
         if (!is_shown(item)) {
             continue;
         }
@@ -139,6 +146,10 @@ static int rows_above_panel(const MenuScreen *menu)
 
 static void fit_list(MenuScreen *menu)
 {
+    if (card_shown(menu)) {
+        menu->list.visible_rows = item_count(menu);
+        return;
+    }
     menu->list.visible_rows = panel_below(menu) ? rows_above_panel(menu) : 0;
 }
 
@@ -171,6 +182,37 @@ static void update(void *context, uint32_t now_ms)
     }
 }
 
+static int rows_beside_card(const void *context)
+{
+    return item_count(context) - 1;
+}
+
+static void draw_with_card(const MenuScreen *menu, Canvas *canvas, Rect content)
+{
+    const MenuCard *card = &menu->config.card;
+    int rows = rows_beside_card(menu);
+    bool card_selected = menu->list.selected == rows;
+    ListModel model = menu->model;
+    model.count = rows_beside_card;
+    Theme theme = *menu->config.theme;
+    ListView list = menu->list;
+    list.model = &model;
+    list.theme = &theme;
+    list.visible_rows = rows;
+    list.top = 0;
+    if (card_selected) {
+        list.selected = 0;
+        theme.colors.row_highlight = theme.colors.background;
+        theme.colors.selection_text = theme.colors.text;
+    }
+    canvas_fill_rect(canvas, content, menu->config.theme->colors.background);
+    Rect above = {content.x, content.y, content.width, rows * theme.metrics.row_height};
+    list_view_draw(&list, canvas, above, menu->now_ms);
+    Rect below = {content.x, content.y + content.height - card->height, content.width,
+                  card->height};
+    card->draw(card->context, canvas, below, card_selected);
+}
+
 static void draw(void *context, Canvas *canvas)
 {
     const MenuScreen *menu = context;
@@ -178,6 +220,10 @@ static void draw(void *context, Canvas *canvas)
     const MenuPanel *panel = &menu->config.panel;
     Rect content = theme_content_area(theme);
     header_draw(canvas, theme, menu->config.title);
+    if (card_shown(menu)) {
+        draw_with_card(menu, canvas, content);
+        return;
+    }
     if (panel->width <= 0 || panel->draw == NULL) {
         list_view_draw(&menu->list, canvas, content, menu->now_ms);
         return;

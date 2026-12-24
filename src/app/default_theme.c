@@ -53,13 +53,15 @@ enum {
 };
 
 enum {
-    MENU_ROW_HEIGHT = 34
+    MENU_ROW_HEIGHT = 34,
+    PORTRAIT_MENU_ROW_HEIGHT = 38
 };
 
 Theme default_menu_theme(const Theme *base)
 {
     Theme theme = *base;
-    theme.metrics.row_height = MENU_ROW_HEIGHT;
+    theme.metrics.row_height =
+        theme_is_portrait(base) ? PORTRAIT_MENU_ROW_HEIGHT : MENU_ROW_HEIGHT;
     theme.metrics.rounded_selection = true;
     return theme;
 }

@@ -197,7 +197,10 @@ static void build_home(AppScreens *screens, AppScreensContext context)
                                  .min_height = HOME_ART_MIN_HEIGHT,
                                  .update = home_art_update,
                                  .draw = home_art_draw,
-                                 .context = &screens->home_art}};
+                                 .context = &screens->home_art},
+                       .card = {.height = HOME_CARD_HEIGHT,
+                                .draw = home_art_draw_card,
+                                .context = &screens->home_art}};
     menu_screen_init(&screens->home, home);
 }
 

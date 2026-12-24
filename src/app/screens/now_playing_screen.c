@@ -5,6 +5,7 @@
 #include "core/format.h"
 #include "core/i18n.h"
 #include "core/string_builder.h"
+#include "gfx/asset_pack.h"
 #include "gfx/image.h"
 #include "settings/settings.h"
 #include "ui/asset_ids.h"
@@ -41,10 +42,13 @@ enum {
     STATUS_CAPACITY = 64,
     BITRATE_CAPACITY = 24,
     RATE_CAPACITY = 16,
-    PORTRAIT_COVER_GAP = 12,
-    PORTRAIT_TEXT_GAP = 10,
-    PORTRAIT_FORMAT_GAP = 4,
-    PORTRAIT_BOTTOM_MARGIN = 2,
+    PORTRAIT_COVER_SIZE = 168,
+    PORTRAIT_COVER_GAP = 14,
+    PORTRAIT_TEXT_GAP = 14,
+    PORTRAIT_FORMAT_GAP = 14,
+    PORTRAIT_DETAIL_GAP = 42,
+    PORTRAIT_PLACEHOLDER_RADIUS = 6,
+    PORTRAIT_BOTTOM_MARGIN = 19,
     PORTRAIT_PROGRESS_GAP = 3,
     TIMES_GAP = 2
 };
@@ -435,21 +439,18 @@ static Layout layout_of(const NowPlayingScreen *now_playing)
             times_top,
             false};
     }
-    Image ignored;
     int cover_top = theme->metrics.header_height + PORTRAIT_COVER_GAP;
-    int title_top = cover_top + COVER_FULL_SIZE + PORTRAIT_TEXT_GAP;
-    if (!current_cover(now_playing, &ignored)) {
-        title_top = cover_top + (COVER_FULL_SIZE + PORTRAIT_TEXT_GAP) / 2;
-    }
+    int title_top = cover_top + PORTRAIT_COVER_SIZE + PORTRAIT_TEXT_GAP;
+    int format_top = title_top + 3 * TEXT_LINE_HEIGHT + PORTRAIT_FORMAT_GAP;
     int times_top = theme->metrics.screen_height - SMALL_LINE_HEIGHT - PORTRAIT_BOTTOM_MARGIN;
     int progress_top = times_top - TIMES_GAP - PROGRESS_HEIGHT;
     int modes_top = progress_top - PORTRAIT_PROGRESS_GAP - SMALL_LINE_HEIGHT;
     return (Layout){
-        .cover_left = (theme->metrics.screen_width - COVER_FULL_SIZE) / 2,
+        .cover_left = (theme->metrics.screen_width - PORTRAIT_COVER_SIZE) / 2,
         .cover_top = cover_top,
         .title_top = title_top,
-        .format_top = title_top + 3 * TEXT_LINE_HEIGHT + PORTRAIT_FORMAT_GAP,
-        .detail_top = modes_top - SMALL_LINE_HEIGHT,
+        .format_top = format_top,
+        .detail_top = format_top + PORTRAIT_DETAIL_GAP,
         .modes_top = modes_top,
         .progress_top = progress_top,
         .times_top = times_top,
@@ -459,7 +460,7 @@ static Layout layout_of(const NowPlayingScreen *now_playing)
 
 static int cover_size(const NowPlayingScreen *now_playing)
 {
-    return theme_is_portrait(now_playing->config.theme) ? COVER_FULL_SIZE : LANDSCAPE_COVER_SIZE;
+    return theme_is_portrait(now_playing->config.theme) ? PORTRAIT_COVER_SIZE : LANDSCAPE_COVER_SIZE;
 }
 
 static int text_left(const NowPlayingScreen *now_playing)
@@ -510,11 +511,30 @@ static bool cover_feedback(const NowPlayingScreen *now_playing, uint32_t *asset)
     return showing(now_playing, now_playing->feedback);
 }
 
+static void draw_cover_placeholder(const NowPlayingScreen *now_playing, Canvas *canvas)
+{
+    const Theme *theme = now_playing->config.theme;
+    if (!theme_is_portrait(theme)) {
+        return;
+    }
+    Layout layout = layout_of(now_playing);
+    Rect area = {layout.cover_left, layout.cover_top, PORTRAIT_COVER_SIZE, PORTRAIT_COVER_SIZE};
+    canvas_fill_round_rect(canvas, area, PORTRAIT_PLACEHOLDER_RADIUS,
+                           theme->colors.header_background);
+    int width = 0;
+    int height = 0;
+    if (asset_pack_size(ASSET_LOGO_SMALL, &width, &height)) {
+        Point origin = {area.x + (area.width - width) / 2, area.y + (area.height - height) / 2};
+        asset_pack_draw(canvas, ASSET_LOGO_SMALL, origin, 0, UINT8_MAX);
+    }
+}
+
 static void draw_cover(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     Image cover;
     uint32_t asset = 0;
     if (!current_cover(now_playing, &cover)) {
+        draw_cover_placeholder(now_playing, canvas);
         return;
     }
     Layout layout = layout_of(now_playing);
@@ -607,7 +627,8 @@ static void draw_lyrics_text(const NowPlayingScreen *now_playing, Canvas *canvas
 static void draw_track_text(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     const Theme *theme = now_playing->config.theme;
-    TextStyle title = {.font = theme->fonts.title, .color = theme->colors.text};
+    const Font *title_font = theme_is_portrait(theme) ? theme->fonts.list : theme->fonts.title;
+    TextStyle title = {.font = title_font, .color = theme->colors.text};
     TextStyle artist = {.font = theme->fonts.body, .color = theme->colors.text_secondary};
     TextStyle album = {.font = theme->fonts.body, .color = theme->colors.text_tertiary};
     int top = layout_of(now_playing).title_top;
